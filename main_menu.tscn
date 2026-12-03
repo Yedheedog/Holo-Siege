@@ -1,0 +1,17 @@
+[gd_scene format=3 uid="uid://dvttws4t6ottm"]
+
+[node name="MainMenu" type="Control" unique_id=1153705657]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="TextureRect" type="TextureRect" parent="." unique_id=1607525944]
+custom_maximum_size = Vector2(0, 0)
+layout_mode = 0
+offset_left = -80.40582
+offset_top = 188.05084
+offset_right = -40.405823
+offset_bottom = 228.05084
