@@ -131,13 +131,13 @@ func _make_group_panel(group_data: Dictionary) -> PanelContainer:
 	content.add_child(tags_grid)
 
 	for tag_name in group_data["tags"]:
-		tags_grid.add_child(_make_tag_button(str(tag_name), tag_index))
+		tags_grid.add_child(_make_tag_button(str(tag_name), str(group_data["name"]) + ": " + str(tag_name), tag_index))
 		tag_index += 1
 
 	return panel
 
 
-func _make_tag_button(tag_name: String, sprite_index: int) -> TextureButton:
+func _make_tag_button(tag_name: String, selection_id: String, sprite_index: int) -> TextureButton:
 	var button := TextureButton.new()
 	button.toggle_mode = true
 	button.ignore_texture_size = true
@@ -173,7 +173,7 @@ func _make_tag_button(tag_name: String, sprite_index: int) -> TextureButton:
 	_apply_font(caption)
 	button.add_child(caption)
 
-	button.toggled.connect(_on_tag_toggled.bind(tag_name))
+	button.toggled.connect(_on_tag_toggled.bind(selection_id))
 	return button
 
 
