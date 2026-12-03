@@ -157,7 +157,6 @@ func _make_tag_button(tag_name: String, selection_id: String, sprite_index: int)
 	button.texture_normal = _atlas_region(normal_region)
 	button.texture_hover = _atlas_region(normal_region)
 	button.texture_pressed = _atlas_region(selected_region)
-	button.texture_hover_pressed = _atlas_region(selected_region)
 
 	var caption := Label.new()
 	caption.text = tag_name
