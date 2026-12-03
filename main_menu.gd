@@ -72,7 +72,7 @@ func _make_image_button(image_path: String) -> TextureButton:
 
 
 func _on_start_pressed() -> void:
-	get_tree().change_scene_to_file("res://main.tscn")
+	get_tree().change_scene_to_file("res://tag_selection.tscn")
 
 
 func _on_quit_pressed() -> void:
