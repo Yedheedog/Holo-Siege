@@ -7,7 +7,28 @@ const TAG_GROUPS := [
 	{"name": "ID", "tags": ["Gen 1", "Gen 2", "Gen 3"]}
 ]
 const MIN_SELECTION := 10
-const BUTTON_COLUMNS := 8
+const NORMAL_RECTS := [
+	Rect2(67, 58, 196, 103), Rect2(295, 58, 198, 103),
+	Rect2(525, 58, 199, 103), Rect2(756, 58, 198, 103),
+	Rect2(986, 58, 196, 103), Rect2(1216, 58, 197, 103),
+	Rect2(1446, 58, 198, 103), Rect2(1676, 58, 194, 103),
+	Rect2(67, 307, 196, 108), Rect2(294, 308, 197, 107),
+	Rect2(525, 308, 198, 107), Rect2(756, 308, 197, 107),
+	Rect2(987, 307, 195, 108), Rect2(1216, 308, 198, 107),
+	Rect2(1447, 307, 197, 108), Rect2(1676, 307, 194, 108),
+	Rect2(67, 559, 195, 106)
+]
+const SELECTED_RECTS := [
+	Rect2(67, 187, 196, 82), Rect2(295, 187, 198, 82),
+	Rect2(525, 187, 199, 82), Rect2(756, 187, 198, 82),
+	Rect2(986, 187, 196, 80), Rect2(1216, 187, 197, 80),
+	Rect2(1446, 187, 198, 80), Rect2(1676, 187, 194, 80),
+	Rect2(67, 439, 195, 80), Rect2(294, 439, 197, 81),
+	Rect2(525, 439, 198, 79), Rect2(756, 439, 197, 79),
+	Rect2(987, 439, 195, 79), Rect2(1216, 439, 198, 79),
+	Rect2(1447, 439, 197, 79), Rect2(1676, 439, 194, 79),
+	Rect2(67, 689, 195, 75)
+]
 
 var selected_tags: Array[String] = []
 var count_label: Label
@@ -147,16 +168,9 @@ func _make_tag_button(tag_name: String, selection_id: String, sprite_index: int)
 	button.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 
-	var cell_width := float(tag_sheet.get_width()) / float(BUTTON_COLUMNS)
-	var cell_height := float(tag_sheet.get_height()) / 6.0
-	var column := sprite_index % BUTTON_COLUMNS
-	var palette_row := int(sprite_index / BUTTON_COLUMNS) * 2
-	var normal_region := Rect2(column * cell_width, palette_row * cell_height, cell_width, cell_height)
-	var selected_region := Rect2(column * cell_width, (palette_row + 1) * cell_height, cell_width, cell_height)
-
-	button.texture_normal = _atlas_region(normal_region)
-	button.texture_hover = _atlas_region(normal_region)
-	button.texture_pressed = _atlas_region(selected_region)
+	button.texture_normal = _atlas_region(NORMAL_RECTS[sprite_index])
+	button.texture_hover = _atlas_region(NORMAL_RECTS[sprite_index])
+	button.texture_pressed = _atlas_region(SELECTED_RECTS[sprite_index])
 
 	var caption := Label.new()
 	caption.text = tag_name
