@@ -20,7 +20,7 @@ var tag_index := 0
 
 func _ready() -> void:
 	pixel_font = load("res://CutePixel.ttf") as Font
-	tag_sheet = load("res://tag_button.jpg") as Texture2D
+	tag_sheet = load("res://BackgroundEraser_20261203_153544455.png") as Texture2D
 	_build_screen()
 
 
