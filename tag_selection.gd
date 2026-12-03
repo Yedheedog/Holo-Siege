@@ -224,6 +224,6 @@ func _update_selection_display() -> void:
 
 func _on_confirm_pressed() -> void:
 	get_tree().root.set_meta("holo_siege_selected_unit_tags", selected_tags.duplicate())
-	status_label.text = "Tags confirmed! Trait Selection is next."
-	confirm_button.text = "TAGS CONFIRMED"
-	confirm_button.disabled = true
+	var scene_error: Error = get_tree().change_scene_to_file("res://trait_selection.tscn")
+	if scene_error != OK:
+		status_label.text = "Could not open Trait Selection."
