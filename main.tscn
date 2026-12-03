@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://ir2uuyhxvda4"]
 
-[ext_resource type="Script" uid="uid://ylwqs5cdini5" path="res://scripts/main.gd" id="1_main"]
+[ext_resource type="Script" uid="uid://ylwqs5cdini5" path="res://main.gd" id="1_main"]
 
 [node name="HoloSiege" type="Control" unique_id=1326924368]
 layout_mode = 3
