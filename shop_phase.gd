@@ -1,5 +1,7 @@
 extends Control
 
+const ItemCatalogue = preload("res://item_catalogue.gd")
+
 var offers: Array[String] = []
 var backpack: Array[String] = []
 var siege: Array[String] = ["", "", "", "", "", "", "", "", ""]
@@ -28,6 +30,7 @@ const PLACEHOLDER_ITEMS := [
 func _ready() -> void:
 	randomize()
 	_load_saved_state()
+	_sanitize_saved_items()
 	if offers.is_empty():
 		_generate_offers()
 	_build_screen()
@@ -58,9 +61,48 @@ func _save_state() -> void:
 
 func _generate_offers() -> void:
 	offers.clear()
-	for i in range(10):
-		var item: String = PLACEHOLDER_ITEMS[randi_range(0, PLACEHOLDER_ITEMS.size() - 1)]
-		offers.append(item)
+	var selected_tags: Array = get_tree().root.get_meta("holo_siege_selected_unit_tags", [])
+	var eligible_items: Array[Dictionary] = ItemCatalogue.get_items_for_tags(selected_tags)
+
+	if eligible_items.is_empty():
+		return
+
+	eligible_items.shuffle()
+	var offer_count: int = min(10, eligible_items.size())
+	for i in range(offer_count):
+		offers.append(str(eligible_items[i]["id"]))
+
+
+func _sanitize_saved_items() -> void:
+	# Older shop sessions stored display names instead of catalogue IDs.
+	# Clear that incompatible temporary state rather than showing invalid items.
+	for item_id in offers:
+		if ItemCatalogue.get_item_by_id(item_id).is_empty():
+			_clear_incompatible_shop_state()
+			return
+	for item_id in backpack:
+		if ItemCatalogue.get_item_by_id(item_id).is_empty():
+			_clear_incompatible_shop_state()
+			return
+	for item_id in siege:
+		if item_id != "" and ItemCatalogue.get_item_by_id(item_id).is_empty():
+			_clear_incompatible_shop_state()
+			return
+
+
+func _clear_incompatible_shop_state() -> void:
+	offers.clear()
+	backpack.clear()
+	siege = ["", "", "", "", "", "", "", "", ""]
+	shop_frozen = false
+	selected_backpack_index = -1
+
+
+func _item_display_name(item_id: String) -> String:
+	var item: Dictionary = ItemCatalogue.get_item_by_id(item_id)
+	if item.is_empty():
+		return "UNKNOWN ITEM"
+	return str(item["name"]) + "\n" + str(item["rarity"]).to_upper()
 
 
 func _build_screen() -> void:
@@ -230,7 +272,7 @@ func _build_screen() -> void:
 	shop_layout.add_child(exit_button)
 
 	status_label = Label.new()
-	status_label.text = "Placeholder shop. Tap an offer to put it in your backpack."
+	status_label.text = "Catalogue shop. Offers come only from your selected Unit Tags."
 	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	status_label.add_theme_font_size_override("font_size", 15)
@@ -341,15 +383,16 @@ func _on_offer_pressed(index: int) -> void:
 	if index >= offers.size() or offers[index] == "":
 		return
 	backpack.append(offers[index])
+	var item_name := _item_display_name(backpack.back()).get_slice("\n", 0)
 	offers[index] = ""
-	status_label.text = "Added to backpack: " + backpack.back()
+	status_label.text = "Added to backpack: " + item_name
 	_save_state()
 	_refresh_display()
 
 
 func _on_backpack_item_pressed(index: int) -> void:
 	selected_backpack_index = index
-	status_label.text = "Selected " + backpack[index] + ". Now tap a Siege slot."
+	status_label.text = "Selected " + _item_display_name(backpack[index]).get_slice("\n", 0) + ". Now tap a Siege slot."
 	_refresh_display()
 
 
@@ -369,7 +412,7 @@ func _on_siege_slot_pressed(index: int) -> void:
 		status_label.text = "Siege arrangement updated."
 	elif siege[index] != "":
 		backpack.append(siege[index])
-		status_label.text = "Returned " + siege[index] + " to backpack."
+		status_label.text = "Returned " + _item_display_name(siege[index]).get_slice("\n", 0) + " to backpack."
 		siege[index] = ""
 	else:
 		status_label.text = "Choose a backpack item first."
@@ -382,7 +425,7 @@ func _on_reroll_pressed() -> void:
 		status_label.text = "Shop is frozen. Unfreeze it before rerolling."
 		return
 	_generate_offers()
-	status_label.text = "Shop offers rerolled. (Placeholder: no gold cost yet.)"
+	status_label.text = "Shop offers rerolled from your selected Unit Tags. (No gold cost yet.)"
 	_save_state()
 	_refresh_display()
 
@@ -414,17 +457,17 @@ func _refresh_display() -> void:
 	if freeze_button != null:
 		freeze_button.text = "❄ UNFREEZE" if shop_frozen else "❄ FREEZE"
 	for i in range(offer_buttons.size()):
-		var item := offers[i] if i < offers.size() else ""
-		offer_buttons[i].text = item + "\nPLACEHOLDER" if item != "" else "SOLD / EMPTY"
-		offer_buttons[i].disabled = item == ""
+		var item_id := offers[i] if i < offers.size() else ""
+		offer_buttons[i].text = _item_display_name(item_id) if item_id != "" else "SOLD / EMPTY"
+		offer_buttons[i].disabled = item_id == ""
 	for i in range(siege_buttons.size()):
-		siege_buttons[i].text = siege[i] if siege[i] != "" else "EMPTY SLOT"
+		siege_buttons[i].text = _item_display_name(siege[i]) if siege[i] != "" else "EMPTY SLOT"
 	for child in backpack_grid.get_children():
 		child.queue_free()
 	backpack_buttons.clear()
 	for i in range(backpack.size()):
 		var item_button := Button.new()
-		item_button.text = backpack[i]
+		item_button.text = _item_display_name(backpack[i])
 		if i == selected_backpack_index:
 			item_button.text += "\nSELECTED"
 		item_button.custom_minimum_size = Vector2(0, 66)
