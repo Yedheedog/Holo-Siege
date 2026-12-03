@@ -201,7 +201,10 @@ func _update_selection_display() -> void:
 
 
 func _on_confirm_pressed() -> void:
-	if selected_traits.size() != CANDIDATE_COUNT or choice_locked:
+	if choice_locked:
+		get_tree().change_scene_to_file("res://shop_phase.tscn")
+		return
+	if selected_traits.size() != CANDIDATE_COUNT:
 		return
 
 	choice_locked = true
@@ -210,7 +213,6 @@ func _on_confirm_pressed() -> void:
 	for button in trait_buttons:
 		button.disabled = true
 
-	# Draw with replacement: the same candidate may win more than one slot.
 	var winning_indices: Array[int] = []
 	for slot in range(WINNING_SLOTS):
 		winning_indices.append(selected_traits[randi_range(0, selected_traits.size() - 1)])
@@ -249,7 +251,8 @@ func _on_confirm_pressed() -> void:
 	else:
 		status_label.text = "3 TRAITS ACTIVATED!"
 	count_label.text = "3 ACTIVE SLOTS"
-	confirm_button.text = "TRAITS LOCKED"
+	confirm_button.text = "CONTINUE TO SHOP"
+	confirm_button.disabled = false
 
 
 func _spin_reel(reel_index: int, winning_index: int, duration: float) -> void:
@@ -262,6 +265,5 @@ func _spin_reel(reel_index: int, winning_index: int, duration: float) -> void:
 		await get_tree().create_timer(delay).timeout
 		elapsed += delay
 		step += 1
-
 	reel_labels[reel_index].text = str(TraitCatalogue.TRAITS[winning_index]["name"])
 	reel_labels[reel_index].add_theme_color_override("font_color", Color(0.45, 1.0, 0.68))
