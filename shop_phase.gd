@@ -268,7 +268,10 @@ func _make_action_button(label: String) -> Button:
 
 func _build_backpack_popup() -> void:
 	backpack_panel = Panel.new()
-	backpack_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	backpack_panel.anchor_left = 0.44
+	backpack_panel.anchor_top = 0.12
+	backpack_panel.anchor_right = 0.99
+	backpack_panel.anchor_bottom = 0.97
 	backpack_panel.offset_left = 8
 	backpack_panel.offset_top = 8
 	backpack_panel.offset_right = -8
