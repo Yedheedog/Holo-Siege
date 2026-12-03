@@ -162,7 +162,7 @@ func _make_tag_button(tag_name: String, selection_id: String, sprite_index: int)
 	var button := TextureButton.new()
 	button.toggle_mode = true
 	button.ignore_texture_size = true
-	button.stretch_mode = TextureButton.STRETCH_SCALE
+	button.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
 	button.custom_minimum_size = Vector2(126, 58)
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.size_flags_vertical = Control.SIZE_EXPAND_FILL
