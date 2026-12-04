@@ -1,0 +1,380 @@
+# Holo Siege — Combat Foundation
+
+**Status:** Design foundation; not gameplay implementation  
+**Engine:** Godot 4  
+**Last consolidated:** 2026-12-04
+
+This document records combat and item rules explicitly confirmed during design discussions. It is the reference for future implementation. It does not mean these systems have already been coded or tested.
+
+- **Confirmed** means the rule has been agreed.
+- **Pending** means a detail still needs a decision. Do not silently invent a rule to fill a gap.
+- This document may be extended as decisions are made. Avoid asking the user to reconfirm rules already recorded here.
+
+---
+
+## 1. Battle structure and timing
+
+### Confirmed
+- A normal battle lasts **60 seconds**.
+- Every battle starts with a fresh 60-second timer.
+- Every equipped item on both towers begins its cooldown countdown at the exact moment the Battle Phase starts.
+- Battle Start abilities trigger at that same moment.
+- Each tower resolves its own attacks independently; there is no universal rule that one entire tower always acts first.
+- If an item activation or other resolution reduces a tower to 0 HP, the battle ends immediately.
+- If both towers reach 0 on the same damage tick, the player wins.
+- At the start of every new battle:
+  - Both towers restore to their full current Maximum HP.
+  - Block resets to 0.
+  - Poison, Burn, Bleed, and Shock reset to 0.
+  - All temporary item buffs are removed.
+  - Permanent item buffs remain.
+  - All item Charges refill to their maximum.
+  - Every item's cooldown elapsed time resets to 0.
+  - The battle timer resets to 60 seconds.
+
+### Battle Start resolution order
+Battle Start abilities resolve in alternating slot order:
+1. Player slot 1
+2. Enemy slot 1
+3. Player slot 2
+4. Enemy slot 2
+5. Continue through slot 9
+
+Empty slots are skipped. If a Battle Start ability defeats a tower, the battle stops immediately and remaining Battle Start abilities do not resolve.
+
+### Battle End
+- When a tower reaches 0 HP, the battle ends immediately and the winner is determined before Battle End abilities resolve.
+- Battle End abilities resolve in alternating slot order: Player 1, Enemy 1, Player 2, Enemy 2, continuing through slot 9.
+- Battle End abilities may modify item stats for later battles in the same run.
+- Battle End abilities cannot heal a defeated tower, resurrect a tower, restore Charges, add/remove Item Types, or carry ailments into the next battle.
+- They may apply or remove permanent stat buffs for future battles in the current run.
+- Between battles, ailments and Block reset, temporary buffs disappear, both towers restore HP, and Charges refill as described above.
+
+### Overtime
+- If the normal 60-second timer reaches zero, overtime begins; the battle does not immediately end.
+- Overtime damages both towers simultaneously.
+- Overtime damage is applied through Block first, then HP.
+- Overtime damage schedule:
+  - First 10 seconds: 1% Maximum HP per second.
+  - After the first 10 seconds, damage increases by 5 percentage points every 10 seconds: 1%, 6%, 11%, 16%, and so on.
+- If both towers reach 0 during the same overtime damage tick, the player wins.
+
+### Pending
+- Whether overtime ends immediately when one tower reaches 0 on a tick different from the opponent's death.
+- Confirm the precise percentage base for overtime damage if this needs to differ from Maximum HP.
+
+---
+
+## 2. HP, Maximum HP, and overcap
+
+### Maximum HP
+- Maximum HP has a minimum of 1 and no upper limit.
+- Permanent Maximum HP increases and reductions persist until the run ends.
+- Increasing Maximum HP by X also increases current HP by X, even if the tower is already overcapped.
+  - Example: 140/100 becomes 160/120 after +20 Maximum HP.
+- Decreasing Maximum HP by X also decreases current HP by X.
+- If a Maximum HP reduction causes current HP to reach 0 or below, the tower is defeated immediately.
+- If current HP exceeds the new 150% overcap limit after a Maximum HP reduction, current HP is immediately capped to that new limit.
+
+### Overcap
+- HP can exceed Maximum HP by up to 50%; the absolute limit is 150% of current Maximum HP.
+- Overcap only exists once normal HP is full.
+- Normal HP is represented by green; overcap HP is represented by a blue overlay drawn over the green bar.
+- The bar's total width never increases for overcap.
+- The blue overlay size represents the overcap amount as a percentage of Maximum HP:
+  - 110/100 HP: 10% blue overlay.
+  - 125/100 HP: 25% blue overlay.
+  - 150/100 HP: 50% blue overlay.
+- The blue overlay visually fills from right to left on both towers.
+- Both towers use the same HP bar orientation.
+- Both towers' HP bars drain from right to left for normal green HP.
+- When overcap HP takes damage, the blue overcap portion drains from left to right.
+- Damage removes overcap HP first; normal green HP is reduced only after overcap is depleted.
+- Healing restores normal green HP first. Once normal HP is full, additional healing creates or increases blue overcap HP, up to 150% Maximum HP.
+- HP bar changes update instantly; no drain animation.
+
+### HP display
+- Display current HP and Maximum HP numerically beside each tower's HP bar, including overcap (example: 160/120).
+- HP uses shortened formatting only for values **above 1,000,000**.
+- Use one decimal place for shortened values.
+- Use uppercase suffixes: K, M, B. Further suffix decisions are pending.
+- Example: 1.2M/1.0M.
+
+---
+
+## 3. Block
+
+- Block is a temporary HP pool, not damage reduction or armor.
+- Ordinary damage, Burn, and Bleed consume Block before HP.
+- Poison bypasses Block.
+- Shock does not deal damage.
+- All Block sources combine into one shared Block pool; there is no cap.
+- Block resets to 0 when a battle ends and at the start of the next battle.
+- Block is displayed beneath the ailment icons with a shield icon and its current amount.
+- When Block is 0, hide the shield icon and amount.
+- A white glow around the HP bar reflects Block as a percentage of Maximum HP. The visual coverage is capped at 100%; brightness stays fixed and coverage changes with Block.
+- The glow updates immediately when Block changes.
+- Block number formatting:
+  - Values below 1,000 are displayed normally.
+  - From 1,000 onward, use shortened formatting.
+  - Use one decimal place and uppercase suffixes K, M, B (further suffixes pending).
+
+---
+
+## 4. Ailments
+
+Only four ailments exist in the initial system: **Poison, Burn, Bleed, and Shock**. There is no separate Fire/Water/other elemental damage taxonomy.
+
+### Shared tick rules
+- All ailments use one global timer that starts at Battle Phase start.
+- Ailments trigger every 1 second at global ticks (1s, 2s, 3s, etc.).
+- An ailment applied before the next tick triggers on that next tick. If applied exactly on a tick, it waits until the next global tick.
+- Each ailment has its own independent stack counter; ailments can coexist.
+- New stacks add to existing stacks.
+- Each ailment loses 1 stack after its trigger.
+- Burn, Bleed, and Shock resolve together at a global tick; Poison resolves last.
+- If an ailment tick reduces a tower to 0 HP, the battle ends immediately and remaining ailments in that tick do not resolve.
+- If both towers reach 0 on the same tick, the player wins.
+- Ailment icons and stack counts appear beside each tower in the lower area. No countdown is displayed. Hide an ailment icon when its stack count reaches 0.
+- There are no ailment resistances in the initial version.
+
+### Poison
+- Poison damage equals its current stack count on each tick, then Poison loses 1 stack.
+- Poison bypasses Block and damages HP directly.
+
+### Burn and Bleed
+- Burn and Bleed damage each equal their current stack count on each tick, then each loses 1 stack.
+- Burn and Bleed consume Block first, then HP.
+
+### Shock
+- Shock deals no damage.
+- Each Shock stack adds 0.01 seconds of delay before an enemy random item can successfully launch.
+- The same enemy item may be delayed repeatedly.
+- Shock can delay an item even if it is already ready.
+- Accumulated Shock delay clears when the affected item next successfully launches.
+- Shock loses 1 stack every second like the other ailments.
+
+---
+
+## 5. Damage, Crit, and Crit Resistance
+
+### Damage
+- Damage bonuses are added to base Damage before the Crit multiplier.
+- Example: base Damage 10 plus 5 Damage becomes 15, then a 2x Crit deals 30.
+- Negative Damage causes no physical damage (treated as 0), but all other item effects still resolve, including ailments, Heal, Block, and special abilities.
+- An item with negative Damage can still Crit and apply Crit-scaled ailment stacks.
+- A normal 0-damage hit displays a white 0. A critical 0-damage hit displays a red 0 and plays the normal Crit visuals and sound.
+
+### Crit Chance
+- Raw Crit Chance may be below 0% or above 100%.
+- Effective Crit Chance is clamped to 0–100%.
+- A negative raw value remains negative for display/calculation until bonuses raise it above 0.
+- Example: 30% base minus 50% = -20% raw, effective 0%; then +30% gives 10% effective.
+- Crit Chance bonuses add directly to base Crit Chance.
+- Each Multicast attack rolls Crit independently.
+
+### Crit Multiplier
+- Default Crit Multiplier is 2x.
+- Crit Multiplier bonuses are additive to the default 2x; e.g. +0.5 produces 2.5x.
+- Crit Multiplier has a minimum effective value of 1.1x and no upper limit.
+- Penalties can reduce it but never below 1.1x.
+
+### Crit Resistance
+- Crit Resistance reduces bonus Crit damage and bonus ailment stacks; it does not reduce the enemy's Crit Chance.
+- Formula: Final Crit Damage = Base Damage + (Bonus Crit Damage × (1 - Crit Resistance)).
+- Example: base damage 100 with default 2x Crit has 100 bonus damage; 50% Crit Resistance reduces final damage to 150.
+- For ailments on Crit: multiply the normal ailment amount by Crit Multiplier, then reduce only the bonus stacks using Crit Resistance. Round the resulting fractional bonus reduction upward as agreed; a fractional result such as 0.1 rounds up to 1.
+- Crit Resistance may be negative with no lower limit. Negative resistance increases the bonus portion of Crit damage and Crit ailment stacks.
+- Raw Crit Resistance may exceed 100%; its effective reduction is capped at 100%.
+
+---
+
+## 6. Cooldown and Multicast
+
+### Cooldown
+- Each item has its own independent cooldown timer.
+- Cooldown begins at the start of Battle Phase, not after the first attack.
+- Example: a 5-second cooldown launches its first activation when 55 seconds remain on the normal battle timer.
+- Cooldown has a minimum of 1 second, even after reductions, and no upper limit.
+- Positive Cooldown bonus increases cooldown (slower); negative Cooldown reduces cooldown (faster).
+- When an item's original activation launches, that item immediately enters cooldown.
+
+### Multicast
+- Total attacks per base activation = 1 + Multicast.
+- Multicast 1 means 2 attacks; Multicast 2 means 3 attacks.
+- Every Multicast attack is a full additional attack, including damage, independent Crit roll, ailments, healing, Block, Lifesteal, and special effects.
+- Multicast attacks launch sequentially, 0.1 seconds apart.
+- The first/original attack launches and starts cooldown immediately; additional Multicast attacks continue launching at 0.1-second intervals while cooldown runs.
+- Each item is capped at 10 attacks per second (0.1-second interval); Multicast cannot bypass this cap.
+- Items that become ready at the same time launch together, but effects resolve sequentially by slot order. Each item's full effects resolve before the next slot's effects.
+
+---
+
+## 7. Charges
+
+- Charge is optional.
+- An item without a Charge stat has unlimited activations.
+- An item with Charge can activate only the defined number of times until Charges are restored.
+- Charge is consumed once per original/base activation, not once per Multicast attack.
+  - Example: 3 Charges with Multicast 2 gives 3 base activations and 9 total attacks.
+- At 0 Charges, the item is inactive unless another source restores Charges.
+- An item cannot restore its own Charges; restoration must come from another item/effect.
+- When an item reaches 0 Charges, its remaining cooldown is cleared and its cooldown timer stops.
+- When it receives Charge again, cooldown restarts from 0 elapsed time (full cooldown).
+- Charge restoration can target an item already at full Charges; it cannot exceed maximum Charges, but the restoring effect still triggers normally.
+- Temporary Charge increases add to current and maximum Charges and last for the current battle only.
+- Permanent Charge increases add to current and maximum Charges for the remainder of the run.
+- At battle end / next battle start, Charges refill to maximum.
+- Permanent and temporary Charge increases must be tracked separately.
+
+### Pending
+- Exact handling when temporary Charge capacity expires at battle end, including any unused temporary Charges.
+- Exact behavior of negative Charge bonuses: current Charges are reduced and may reach 0, but the effect on maximum Charges and temporary/permanent capacity needs a precise rule.
+
+---
+
+## 8. Healing and Lifesteal
+
+### Healing
+- Healing can raise HP to 150% of Maximum HP.
+- Normal HP must be full before overcap HP exists.
+- Healing below Maximum HP restores normal HP first.
+- Once normal HP is full, additional healing creates or increases overcap HP, up to the 150% cap.
+- If current HP is already above normal Maximum HP, healing adds to overcap until the cap.
+- If current HP is already at the overcap cap, healing does not increase HP, but the item still triggers normally.
+- Negative Heal is reverse healing: it damages the item's own tower, consuming its Block first and then HP.
+
+### Lifesteal
+- Lifesteal restores HP only up to normal Maximum HP; it cannot create overcap HP.
+- Lifesteal is calculated from total damage dealt, including damage absorbed by enemy Block.
+- Example: 20 damage dealt, 15 absorbed by Block and 5 to HP, with 50% Lifesteal heals 10 (subject to the normal Maximum HP cap).
+- Negative Lifesteal does nothing: no healing and no self-damage.
+
+### Negative Block
+- Negative Block provides 0 Block and causes no self-damage.
+
+---
+
+## 9. Item identity, tags, rarity, and types
+
+- Every item belongs to exactly one fixed Unit Tag. Its Unit Tag cannot be changed.
+- Every item has one or more Item Types.
+- Consumables may add Item Types to an item; there is no limit on how many types an item may have.
+- Added Item Types last for the whole run.
+- Unit Tag and Rarity are fixed and cannot be changed during a run.
+- Rarity determines the item's rarity tier; Unit Tags determine which tag-specific item pools are eligible for the shop.
+- Selecting Unit Tags determines which tag-specific pools can appear in offers and rerolls. Unselected tags must not appear in regular offers or rerolls.
+- Each of the 17 Unit Tags has its own item pool containing all five rarities: Common, Uncommon, Rare, Epic, Legendary.
+- An item may combine Damage, any of the four ailments, Heal, and Block.
+
+---
+
+## 10. Item abilities, targets, triggers, and positions
+
+### Targets
+Special effects may target:
+1. The item itself.
+2. Other friendly items.
+3. The enemy Siege tower.
+4. Multiple target categories, depending on the ability.
+
+- A positional effect such as "to the left" targets only the immediately adjacent slot.
+- If that adjacent slot is empty, the effect does nothing. It does not search for the nearest occupied slot.
+- Items cannot move during Battle Phase.
+
+### Supported triggers
+- When the item activates.
+- When the item deals damage.
+- When the item Crits.
+- When another item activates.
+- When the item receives damage.
+- At Battle Start.
+- At Battle End.
+
+### Buff duration and stacking
+- Buffs are temporary by default and last only for the current battle.
+- If an ability explicitly says **Permanent**, its bonus lasts until the run ends.
+- Permanent ability bonuses have no default stacking limit.
+- Buffs from multiple sources stack additively.
+- Damage bonuses add to base Damage before Crit multiplier.
+- Temporary Damage bonuses apply to every attack, including Multicast, for the rest of the current battle.
+- Repeated Damage buffs stack additively without a default limit.
+- Permanent and temporary Damage bonuses combine.
+- Temporary positional buffs apply to the immediately adjacent target item for the rest of the battle.
+- Permanent positional buffs attach to the recipient item and remain with it if it is moved during Shop Phase.
+- If the donor item is sold, bonuses it already granted remain on the recipient.
+- If the recipient item is sold, buffs attached to that item disappear; they do not transfer to a replacement.
+- Each copy of an item tracks its own stats and buffs independently.
+- All temporary buffs are removed immediately when the battle ends.
+- Permanent buffs persist across battles within the same run.
+
+### Item detail panel
+- Tapping an item shows its current combined stats, including permanent and current-battle temporary buffs.
+- Show totals only; do not show source-by-source breakdown.
+- Hide zero stats/icons.
+- Show negative stats.
+- There is no universal lower limit for stats; for example, Damage may reach -1,000,000.
+
+---
+
+## 11. Item copies and economy
+
+### Copies
+- Multiple copies of the same item are allowed.
+- Each copy has independent cooldown, Charges, stats, and effects.
+
+### Prices
+- Item Cost is a fixed base price on Day 1.
+- Item prices increase by 3% compounded each day.
+- Formula: Price = Base Cost × 1.03^(Day - 1).
+- Price rounds up to the next whole number.
+- A new day begins immediately upon entering Shop Phase.
+- Selling returns 60% of the current price.
+
+### Pending
+- Selling-price rounding rule has not been confirmed.
+
+---
+
+## 12. Battle UI rules
+
+- Siege board has 9 slots in a 3×3 grid.
+- Battle target is the enemy Siege tower's single shared HP and Block pool; attacks do not target individual enemy items.
+- Both towers display HP bars and numeric current/max HP.
+- Both HP bars use the same orientation and normal HP drains right-to-left.
+- Overcap is a blue overlay drawn over green; its visual fill direction is right-to-left, while damage drains the blue overcap portion left-to-right.
+- HP changes update instantly.
+- Ailment icons with stack counts appear beside each tower in the lower area; no countdown is shown.
+- Block appears beneath ailment icons with a shield icon and number; hide it at 0.
+- White HP-bar glow indicates Block as a percentage of Maximum HP, with coverage capped at 100% and fixed brightness.
+- Battle timer displays the 60-second normal phase, followed by overtime when applicable.
+
+---
+
+## 13. Run and ranking rules
+
+- There is one game mode: Ranked. A run begins in the Ranked phase and transitions to Endless after ranked success.
+- Each run starts with 5 shared lives.
+- Every lost battle subtracts 1 life in both Ranked and Endless.
+- Ranked objective: reach 10 wins before losing all 5 lives.
+- If 10 wins are reached first, award +1 rank point exactly once and enter Endless with the remaining lives; do not reset lives.
+- If lives reach 0 before 10 wins, subtract 1 rank point and end the run.
+- In Endless, every loss still costs 1 life. Continue until lives reach 0; then end the run without another rank change.
+- Example: reach 10 Ranked wins with 2 lives remaining, then lose twice in Endless; the run ends, and the earlier +1 rank point remains.
+- Rank point floor has not been specified; do not assume a nonnegative floor.
+- Result validation, lives, snapshots, and ranking are intended for trusted server-side handling later. The client must not write score directly.
+
+---
+
+## 14. Remaining design decisions
+
+Do not ask again about rules already marked confirmed above. Ask one focused question at a time only when a pending decision is needed for the next implementation step.
+
+Current known pending items:
+1. Overtime termination when only one tower reaches 0 on a tick.
+2. Exact overtime percentage base, if not Maximum HP.
+3. Negative Charge effect on maximum/current capacity.
+4. Expiration behavior for temporary Charge increases and unused temporary Charges.
+5. Selling-price rounding.
+6. Number suffixes beyond B (T or another convention).
+7. Any further implementation details discovered while building and testing combat.
