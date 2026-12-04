@@ -366,7 +366,78 @@ Special effects may target:
 
 ---
 
-## 14. Remaining design decisions
+## 14. Data-driven item content and live updates
+
+### Item file structure
+- Item definitions are stored as individual JSON files, grouped by rarity.
+- Item artwork is stored as individual PNG files, grouped by the same rarity and using the matching item filename.
+- Planned content layout inside one Supabase Storage bucket:
+  ```
+  items/
+    common/item1.json
+    common/item2.json
+    uncommon/item3.json
+    rare/item4.json
+    epic/item5.json
+    legendary/item6.json
+
+  pictures/
+    common/item1.png
+    common/item2.png
+    uncommon/item3.png
+    rare/item4.png
+    epic/item5.png
+    legendary/item6.png
+
+  patches/
+    manifest.json
+    patch_notes.json
+  ```
+- The JSON file is the source of truth for item identity, Unit Tag, Rarity, Item Types, stats, Charges, and special ability data.
+- The PNG is the item's artwork. Matching rarity folder and filename connect the image to its JSON definition.
+- Item special abilities must also be described in JSON using reusable effect types already supported by the combat engine.
+- The game should load item definitions from the content files rather than requiring a hardcoded item catalogue entry for every new item.
+- The game should use the patch manifest as the authoritative file index, rather than depending on an unverified assumption that Storage folder listing will discover every item.
+- Adding an item that uses existing supported effect types should require only new content files and a manifest/patch update, not a game-code change.
+- A genuinely new effect mechanic or unsupported effect type may still require a game-code/APK update.
+
+### First playable item set
+- The first playable prototype will use only the first 10 Mascot items supplied in the item spreadsheet.
+- Other Unit Tag item pools will be added later.
+- These first 10 items still need to be converted into the agreed JSON format and integrated; their presence in the spreadsheet does not mean they are already implemented.
+
+### Supabase Storage and access
+- Use one Supabase Storage bucket for game content: item JSON, item pictures, patch manifest, and patch notes.
+- Game content is publicly readable/downloadable by players.
+- Uploading, replacing, and deleting content is restricted to the developer through authenticated management access; players receive read-only access.
+- Supabase Storage is the selected live content delivery source for this project.
+
+### Automatic patch delivery
+- The game automatically checks for content updates when it starts.
+- Automatic downloads work over both Wi-Fi and mobile data.
+- Download only new or changed content files where possible; do not redownload the entire catalogue for every small patch.
+- The game validates all downloaded item files and associated patch data before accepting a patch.
+- Validation checks include required fields, field formats, stat validity, duplicate item IDs, valid Unit Tags and rarities, supported effect types, and valid ability data.
+- **Atomic patch rule:** if even one item file or required patch component fails validation or download, reject the entire patch and preserve the last known-good content version.
+- Downloaded content is staged separately and becomes active only after the player exits and restarts the game. An ongoing run/session must continue using the content version it started with.
+- Cache the active content and patch notes locally so previously downloaded content and historical notes remain readable offline.
+- Ordinary item additions, stat changes, and ability data using existing effect types should not require a new APK.
+
+### Patch versions and notes
+- Use semantic version numbers such as `1.0.1`, `1.0.2`, `1.1.0`, and `2.0.0`.
+- Patch Notes are accessible only through a button in the main menu; do not automatically open a popup.
+- Show a red notification dot on the Patch Notes button when unread patch notes are available. Clear the unread indicator after the player opens/reads the notes.
+- Display patch notes as one chronological list, newest first; do not divide them into categories.
+- Players can browse older patch notes.
+- Store downloaded patch notes locally so all previously downloaded versions remain readable offline.
+- The patch manifest identifies the current content version and the files included/changed in a patch. Patch notes describe the changes for that version.
+
+### Implementation status
+These are agreed architecture and product requirements, not completed implementation. The Supabase bucket, JSON loader, manifest, validator, downloader, local cache, patch-notes UI, and live update workflow still need to be built and tested.
+
+---
+
+## 15. Remaining design decisions
 
 Do not ask again about rules already marked confirmed above. Ask one focused question at a time only when a pending decision is needed for the next implementation step.
 
