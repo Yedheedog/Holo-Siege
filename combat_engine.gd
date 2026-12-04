@@ -101,15 +101,17 @@ func advance(delta: float) -> void:
 			overtime_elapsed = 0.0
 			overtime_rate_percent = 1.0
 
-		_process_attack_events()
-		if finished:
-			break
-
+		# Resolve global ailments before attacks at the same timestamp.
+		# Ailments applied by those attacks wait for the next global tick.
 		if elapsed + 0.0001 >= next_ailment_tick:
 			_resolve_ailment_tick()
 			next_ailment_tick += 1.0
 			if finished:
 				break
+
+		_process_attack_events()
+		if finished:
+			break
 
 		if overtime:
 			overtime_elapsed += step
@@ -131,6 +133,7 @@ func _process_attack_events() -> void:
 
 			if int(item.get("pending_multicast", 0)) > 0:
 				if elapsed + 0.0001 >= float(item.get("next_multicast_at", 0.0)):
+					item["shock_delay_total"] = 0.0
 					_execute_attack(side, slot_index, item)
 					item["pending_multicast"] = int(item["pending_multicast"]) - 1
 					item["next_multicast_at"] = float(item["next_multicast_at"]) + 0.1
@@ -145,6 +148,7 @@ func _start_item_activation(side: int, slot_index: int, item: Dictionary) -> voi
 	var cooldown := maxf(1.0, _item_stat(item, "cooldown", 1.0))
 	var multicast := maxi(0, int(floor(_item_stat(item, "multicast", 0.0))))
 	item["next_activation_at"] = elapsed + cooldown
+	item["shock_delay_total"] = 0.0
 	item["pending_multicast"] = multicast
 	item["next_multicast_at"] = elapsed + 0.1
 	_execute_attack(side, slot_index, item)
@@ -389,7 +393,7 @@ func _finish(result: String, reason: String) -> void:
 func get_time_text() -> String:
 	if not overtime:
 		return "TIME  %02d" % maxi(0, int(ceil(BATTLE_SECONDS - elapsed)))
-	return "OVERTIME  +%02d  •  %.0f%% / sec" % [int(overtime_elapsed), overtime_rate_percent]
+	return "OVERTIME  +%02d  •  %.0f%% / sec" % [int(elapsed - BATTLE_SECONDS), overtime_rate_percent]
 
 
 func get_tower_summary(side: int) -> Dictionary:
