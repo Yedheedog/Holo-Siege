@@ -80,6 +80,9 @@ func _process_battle_return() -> void:
 	elif last_winner == "ENEMY":
 		current_xp += 11
 	root.set_meta("holo_siege_last_battle_winner", "")
+	while current_xp >= _max_xp_for_level():
+		current_xp -= _max_xp_for_level()
+		player_level += 1
 	shop_day += 1
 	var income := 40 + (5 * player_level)
 	starting_gold += income
