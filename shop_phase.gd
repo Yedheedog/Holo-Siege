@@ -8,6 +8,10 @@ var siege: Array[String] = ["", "", "", "", "", "", "", "", ""]
 var shop_frozen := false
 var player_level := 1
 var starting_gold := 69
+var current_xp := 0
+var shop_day := 1
+var rerolls_this_shop := 0
+const GOLD_PER_XP := 1.0
 var backpack_open := false
 var selected_backpack_index := -1
 
@@ -43,6 +47,13 @@ func _load_saved_state() -> void:
 		player_level = int(root.get_meta("holo_siege_player_level"))
 	if root.has_meta("holo_siege_gold"):
 		starting_gold = int(root.get_meta("holo_siege_gold"))
+	if root.has_meta("holo_siege_current_xp"):
+		current_xp = int(root.get_meta("holo_siege_current_xp"))
+	if root.has_meta("holo_siege_shop_day"):
+		shop_day = int(root.get_meta("holo_siege_shop_day"))
+	if root.has_meta("holo_siege_rerolls_this_shop"):
+		rerolls_this_shop = int(root.get_meta("holo_siege_rerolls_this_shop"))
+	_process_battle_return()
 
 
 func _save_state() -> void:
@@ -53,6 +64,35 @@ func _save_state() -> void:
 	root.set_meta("holo_siege_shop_frozen", shop_frozen)
 	root.set_meta("holo_siege_player_level", player_level)
 	root.set_meta("holo_siege_gold", starting_gold)
+	root.set_meta("holo_siege_current_xp", current_xp)
+	root.set_meta("holo_siege_shop_day", shop_day)
+	root.set_meta("holo_siege_rerolls_this_shop", rerolls_this_shop)
+
+
+func _process_battle_return() -> void:
+	var root := get_tree().root
+	if not bool(root.get_meta("holo_siege_battle_return_pending", false)):
+		return
+	root.set_meta("holo_siege_battle_return_pending", false)
+	shop_day += 1
+	var income := 40 + (5 * player_level)
+	starting_gold += income
+	rerolls_this_shop = 0
+	_save_state()
+
+
+func _max_xp_for_level() -> int:
+	return 56 + (4 * player_level)
+
+
+func _remaining_xp() -> int:
+	return max(0, _max_xp_for_level() - current_xp)
+
+
+func _current_reroll_cost() -> int:
+	if rerolls_this_shop < 15:
+		return 3
+	return 3 + (2 * (rerolls_this_shop - 14))
 
 
 func _generate_offers() -> void:
@@ -268,7 +308,7 @@ func _build_screen() -> void:
 	shop_layout.add_child(exit_button)
 
 	status_label = Label.new()
-	status_label.text = "Catalogue shop. Offers come only from your selected Unit Tags."
+	status_label.text = "Catalogue shop. Income: %d gold on the next day. Reroll: %d gold." % [40 + (5 * player_level), _current_reroll_cost()]
 	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	status_label.add_theme_font_size_override("font_size", 15)
@@ -420,8 +460,14 @@ func _on_reroll_pressed() -> void:
 	if shop_frozen:
 		status_label.text = "Shop is frozen. Unfreeze it before rerolling."
 		return
+	var cost := _current_reroll_cost()
+	if starting_gold < cost:
+		status_label.text = "Not enough gold. Reroll costs %d gold." % cost
+		return
+	starting_gold -= cost
+	rerolls_this_shop += 1
 	_generate_offers()
-	status_label.text = "Shop offers rerolled from your selected Unit Tags. (No gold cost yet.)"
+	status_label.text = "Rerolled for %d gold. Next reroll: %d gold." % [cost, _current_reroll_cost()]
 	_save_state()
 	_refresh_display()
 
@@ -434,8 +480,14 @@ func _on_freeze_pressed() -> void:
 
 
 func _on_level_up_pressed() -> void:
+	var cost := int(ceil(float(_remaining_xp()) * GOLD_PER_XP))
+	if starting_gold < cost:
+		status_label.text = "Need %d gold to level up. You have %d." % [cost, starting_gold]
+		return
+	starting_gold -= cost
+	current_xp = 0
 	player_level += 1
-	status_label.text = "Player level increased to %d. (Placeholder: no gold cost yet.)" % player_level
+	status_label.text = "Level %d reached for %d gold." % [player_level, cost]
 	_save_state()
 	_refresh_display()
 
@@ -449,7 +501,7 @@ func _refresh_display() -> void:
 	if not is_inside_tree():
 		return
 	if level_label != null:
-		level_label.text = "LEVEL %d  •  GOLD %d" % [player_level, starting_gold]
+		level_label.text = "DAY %d  •  LEVEL %d  •  XP %d/%d  •  GOLD %d" % [shop_day, player_level, current_xp, _max_xp_for_level(), starting_gold]
 	if freeze_button != null:
 		freeze_button.text = "❄ UNFREEZE" if shop_frozen else "❄ FREEZE"
 	for i in range(offer_buttons.size()):
