@@ -331,7 +331,8 @@ Special effects may target:
 - The income uses the player's level when entering that Shop Phase.
 - Rerolls cost **3 Gold** for the first 15 rerolls in each Shop Phase. Beginning with reroll 16, the cost increases by **2 Gold per additional reroll**: 16th = 5, 17th = 7, 18th = 9, etc.
 - The reroll counter resets on entering a new Shop Phase. Leveling up does not reset it.
-- XP is awarded after every battle; wins award more XP than losses. Exact win/loss XP amounts are **pending**.
+- XP is awarded after every completed battle when entering the next Shop Phase: **15 XP for a win** and **11 XP for a loss**.
+- XP carries over across level-ups. When leveling up, subtract the XP requirement for the old level from Current XP; do not reset XP to zero. The instant Level-Up button pays only the remaining XP gap, then applies the same carry-over subtraction.
 - Item prices continue to increase by 3% compounded each day and round up, as specified above.
 
 ### Copies
@@ -468,7 +469,6 @@ These are agreed architecture and product requirements, not completed implementa
 Do not ask again about rules already marked confirmed above. Ask one focused question at a time only when a pending decision is needed for the next implementation step.
 
 Current known pending items:
-0. Exact XP rewards for a battle win and loss.
 1. Overtime termination when only one tower reaches 0 on a tick.
 2. Exact overtime percentage base, if not Maximum HP.
 3. Negative Charge effect on maximum/current capacity.
