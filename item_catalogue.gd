@@ -73,9 +73,9 @@ static func get_all_items() -> Array[Dictionary]:
 			"ability": {
 				"effect_type": "self_and_enemy_shock_ramp",
 				"trigger": "on_activate",
-				"targets": ["self", "enemy"],
-				"initial_shock_each": 2,
-				"amount_increase_each_trigger": 1,
+				"enemy_amount_source": "stats.shock",
+				"self_initial_shock": 2,
+				"both_amounts_increase_each_trigger": 1,
 				"duration": "current_battle"
 			}
 		},
@@ -142,7 +142,7 @@ static func get_all_items() -> Array[Dictionary]:
 				"effect_type": "enemy_poison_ramp_and_chance_self_poison",
 				"trigger": "on_activate",
 				"enemy_target": "enemy",
-				"enemy_initial_poison": 2,
+				"enemy_poison_source": "stats.poison",
 				"enemy_poison_increase_each_trigger": 1,
 				"self_target": "self",
 				"self_poison_chance_percent": 30,
@@ -178,10 +178,10 @@ static func get_all_items() -> Array[Dictionary]:
 			"cost": 28,
 			"stats": {"damage": 8, "cooldown": 3.6, "bleed": 3},
 			"ability": {
-				"effect_type": "self_bleed_amount_ramp",
+				"effect_type": "enemy_bleed_ramp_counter_owned_by_self",
 				"trigger": "on_activate",
 				"target": "enemy",
-				"initial_bleed": 3,
+				"bleed_amount_source": "stats.bleed",
 				"bleed_increase_each_trigger": 1,
 				"duration": "current_battle"
 			}
