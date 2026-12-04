@@ -19,14 +19,6 @@ var level_label: Label
 var backpack_panel: Panel
 var backpack_grid: GridContainer
 
-const PLACEHOLDER_ITEMS := [
-	"Pixel Blade", "Mythic Shield", "Meme Cannon", "YAGOO Plush",
-	"Idol Mic", "Sapling Charm", "Takodachi Jar", "Pekora Carrot",
-	"Dragon Scale", "KFP Fryer", "Bau Bau Bell", "Comet Staff",
-	"Shrimp Bucket", "Raven Feather", "Hope Soda", "Owl Tome"
-]
-
-
 func _ready() -> void:
 	randomize()
 	_load_saved_state()
