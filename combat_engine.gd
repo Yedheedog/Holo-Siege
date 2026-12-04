@@ -2,7 +2,7 @@ extends RefCounted
 
 const ItemCatalogue = preload("res://item_catalogue.gd")
 const BATTLE_SECONDS := 60.0
-const STEP_SECONDS := 0.05
+const STEP_SECONDS := 0.01
 const AILMENT_NAMES := ["burn", "bleed", "shock", "poison"]
 
 var elapsed := 0.0
@@ -81,7 +81,8 @@ func _make_tower(tower_name: String, item_ids: Array) -> Dictionary:
 			"next_multicast_at": 0.0,
 			"charges": -1,
 			"max_charges": -1,
-			"active": true
+			"active": true,
+			"shock_delay_total": 0.0
 		})
 	return tower
 
@@ -179,8 +180,7 @@ func _execute_attack(side: int, slot_index: int, item: Dictionary) -> void:
 
 	if ability_type != "enemy_poison_ramp_and_chance_self_poison":
 		_add_ailment(enemy_index, "poison", poison_amount)
-	if ability_type != "chance_self_burn_on_non_crit":
-		_add_ailment(enemy_index, "burn", burn_amount)
+	_add_ailment(enemy_index, "burn", burn_amount)
 	if ability_type != "enemy_bleed_ramp_counter_owned_by_self":
 		_add_ailment(enemy_index, "bleed", bleed_amount)
 	if ability_type != "self_and_enemy_shock_ramp":
@@ -320,16 +320,36 @@ func _heal(side: int, amount: float, allow_overcap: bool = true) -> void:
 
 
 func _resolve_ailment_tick() -> void:
+	# Burn and Bleed resolve together on both towers before checking for a same-tick draw.
 	for side in range(2):
 		for ailment in ["burn", "bleed"]:
 			var stacks := int(towers[side]["ailments"][ailment])
 			if stacks > 0:
 				_deal_damage(side, float(stacks), false)
 				towers[side]["ailments"][ailment] = stacks - 1
+
+		# Each active Shock stack adds 0.01 seconds to every item launch timer.
 		var shock_stacks := int(towers[side]["ailments"]["shock"])
 		if shock_stacks > 0:
+			var delay := float(shock_stacks) * 0.01
+			for item_index in range(9):
+				var item: Dictionary = towers[side]["items"][item_index]
+				if item.is_empty():
+					continue
+				var activation_time := float(item.get("next_activation_at", elapsed))
+				item["next_activation_at"] = maxf(activation_time, elapsed) + delay
+				if int(item.get("pending_multicast", 0)) > 0:
+					var multicast_time := float(item.get("next_multicast_at", elapsed))
+					item["next_multicast_at"] = maxf(multicast_time, elapsed) + delay
+				item["shock_delay_total"] = float(item.get("shock_delay_total", 0.0)) + delay
+				towers[side]["items"][item_index] = item
 			towers[side]["ailments"]["shock"] = shock_stacks - 1
 
+	_check_battle_end()
+	if finished:
+		return
+
+	# Poison resolves last and bypasses Block.
 	for side in range(2):
 		var poison_stacks := int(towers[side]["ailments"]["poison"])
 		if poison_stacks > 0:
