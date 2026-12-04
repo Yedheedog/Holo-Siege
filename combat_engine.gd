@@ -324,13 +324,20 @@ func _heal(side: int, amount: float, allow_overcap: bool = true) -> void:
 
 
 func _resolve_ailment_tick() -> void:
-	# Burn and Bleed resolve together on both towers before checking for a same-tick draw.
+	# Burn and Bleed trigger on the same global tick. Sum their damage into
+	# one Block-consuming packet per tower, then decrement each stack counter.
+	# Resolve both towers before checking defeat so same-tick double defeat
+	# still awards the player the win.
 	for side in range(2):
-		for ailment in ["burn", "bleed"]:
-			var stacks := int(towers[side]["ailments"][ailment])
-			if stacks > 0:
-				_deal_damage(side, float(stacks), false)
-				towers[side]["ailments"][ailment] = stacks - 1
+		var burn_stacks := int(towers[side]["ailments"]["burn"])
+		var bleed_stacks := int(towers[side]["ailments"]["bleed"])
+		var combined_damage := burn_stacks + bleed_stacks
+		if combined_damage > 0:
+			_deal_damage(side, float(combined_damage), false)
+		if burn_stacks > 0:
+			towers[side]["ailments"]["burn"] = burn_stacks - 1
+		if bleed_stacks > 0:
+			towers[side]["ailments"]["bleed"] = bleed_stacks - 1
 
 		# Each active Shock stack adds 0.01 seconds to every item launch timer.
 		var shock_stacks := int(towers[side]["ailments"]["shock"])
