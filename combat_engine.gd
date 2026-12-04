@@ -52,8 +52,8 @@ func start_battle(player_item_ids: Array) -> void:
 func _make_tower(tower_name: String, item_ids: Array) -> Dictionary:
 	var tower := {
 		"name": tower_name,
-		"max_hp": 100.0,
-		"hp": 100.0,
+		"max_hp": 800.0,
+		"hp": 800.0,
 		"block": 0.0,
 		"ailments": {"poison": 0, "burn": 0, "bleed": 0, "shock": 0},
 		"items": []
