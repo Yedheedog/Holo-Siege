@@ -137,6 +137,8 @@ Only four ailments exist in the initial system: **Poison, Burn, Bleed, and Shock
 - New stacks add to existing stacks.
 - Each ailment loses 1 stack after its trigger.
 - Burn, Bleed, and Shock resolve together at a global tick; Poison resolves last.
+- Burn and Bleed always trigger on the same global tick. Their damage stacks are added together into one combined damage packet per tower, and that packet consumes Block once before HP.
+- Burn and Bleed each lose 1 stack after contributing to the combined packet.
 - If an ailment tick reduces a tower to 0 HP, the battle ends immediately and remaining ailments in that tick do not resolve.
 - If both towers reach 0 on the same tick, the player wins.
 - Ailment icons and stack counts appear beside each tower in the lower area. No countdown is displayed. Hide an ailment icon when its stack count reaches 0.
@@ -147,8 +149,11 @@ Only four ailments exist in the initial system: **Poison, Burn, Bleed, and Shock
 - Poison bypasses Block and damages HP directly.
 
 ### Burn and Bleed
-- Burn and Bleed damage each equal their current stack count on each tick, then each loses 1 stack.
-- Burn and Bleed consume Block first, then HP.
+- On each global tick, calculate Burn damage from its current stack count and Bleed damage from its current stack count.
+- Add those amounts together into one combined damage packet for that tower.
+- Apply the combined packet once, consuming Block first and then HP.
+- After the combined packet is applied, Burn and Bleed each lose 1 stack.
+- Example: 5 Burn + 7 Bleed = one 12-damage packet. If the tower has 10 Block, Block falls to 0 and HP loses 2.
 
 ### Shock
 - Shock deals no damage.
