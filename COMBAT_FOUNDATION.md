@@ -1,6 +1,6 @@
 # Holo Siege — Combat Foundation
 
-**Status:** Design foundation; not gameplay implementation  
+**Status:** First combat-engine implementation committed; runtime testing pending  
 **Engine:** Godot 4  
 **Last consolidated:** 2026-12-04
 
@@ -460,3 +460,16 @@ Current known pending items:
 5. Selling-price rounding.
 6. Number suffixes beyond B (T or another convention).
 7. Any further implementation details discovered while building and testing combat.
+
+
+---
+
+## 16. First combat-engine implementation (2026-12-04)
+
+- Added `combat_engine.gd` as a separate simulation layer.
+- Replaced the battle placeholder with a live battle screen showing both 3×3 boards, HP, Block, ailment stacks, and the battle timer.
+- The enemy board is generated at battle start by randomly selecting from all 10 current Mascot catalogue entries, independent of the player's selected Unit Tags. Repeated items are allowed; all nine enemy slots are filled.
+- The player's current Siege slot IDs are read from the shop state and preserved.
+- Implemented the first pass of normal battle timing, item cooldowns, Multicast sequencing, damage, independent Crit rolls, ailment application and global ticks, Block, Healing, Lifesteal, and the ten Mascot item abilities.
+- Overtime uses the agreed escalating rate based on Maximum HP: 1% per second for the first 10 seconds, then +5 percentage points every 10 seconds. A tower reaching 0 HP ends the battle immediately; simultaneous defeat resolves as a player win.
+- This is an initial implementation only. It has not been parsed, run, or tested in Godot yet. Further balancing, edge-case handling, visual polish, and verification remain required.
