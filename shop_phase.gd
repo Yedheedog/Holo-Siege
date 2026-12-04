@@ -74,6 +74,12 @@ func _process_battle_return() -> void:
 	if not bool(root.get_meta("holo_siege_battle_return_pending", false)):
 		return
 	root.set_meta("holo_siege_battle_return_pending", false)
+	var last_winner := str(root.get_meta("holo_siege_last_battle_winner", ""))
+	if last_winner == "PLAYER":
+		current_xp += 15
+	elif last_winner == "ENEMY":
+		current_xp += 11
+	root.set_meta("holo_siege_last_battle_winner", "")
 	shop_day += 1
 	var income := 40 + (5 * player_level)
 	starting_gold += income
@@ -485,7 +491,7 @@ func _on_level_up_pressed() -> void:
 		status_label.text = "Need %d gold to level up. You have %d." % [cost, starting_gold]
 		return
 	starting_gold -= cost
-	current_xp = 0
+	current_xp = max(0, current_xp - _max_xp_for_level())
 	player_level += 1
 	status_label.text = "Level %d reached for %d gold." % [player_level, cost]
 	_save_state()
