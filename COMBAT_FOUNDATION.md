@@ -332,7 +332,7 @@ Special effects may target:
 - Rerolls cost **3 Gold** for the first 15 rerolls in each Shop Phase. Beginning with reroll 16, the cost increases by **2 Gold per additional reroll**: 16th = 5, 17th = 7, 18th = 9, etc.
 - The reroll counter resets on entering a new Shop Phase. Leveling up does not reset it.
 - XP is awarded after every completed battle when entering the next Shop Phase: **15 XP for a win** and **11 XP for a loss**.
-- XP carries over across level-ups. When leveling up, subtract the XP requirement for the old level from Current XP; do not reset XP to zero. The instant Level-Up button pays only the remaining XP gap, then applies the same carry-over subtraction.
+- XP carries over across level-ups. Battle XP automatically levels the player up whenever Current XP reaches the current level requirement; repeat as many times as the XP total allows. Each level-up subtracts that level's XP requirement from Current XP, then checks the next level's requirement. Do not reset XP to zero. The instant Level-Up button pays only the remaining XP gap, then applies the same carry-over subtraction.
 - Item prices continue to increase by 3% compounded each day and round up, as specified above.
 
 ### Copies
