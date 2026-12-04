@@ -10,6 +10,7 @@ var next_ailment_tick := 1.0
 var overtime := false
 var overtime_elapsed := 0.0
 var overtime_rate_percent := 1.0
+var next_overtime_ramp := 10.0
 var finished := false
 var winner := ""
 var finish_reason := ""
@@ -23,6 +24,7 @@ func start_battle(player_item_ids: Array) -> void:
 	overtime = false
 	overtime_elapsed = 0.0
 	overtime_rate_percent = 1.0
+	next_overtime_ramp = 10.0
 	finished = false
 	winner = ""
 	finish_reason = ""
@@ -115,13 +117,6 @@ func advance(delta: float) -> void:
 
 		if overtime:
 			overtime_elapsed += step
-			if overtime_elapsed + 0.0001 >= 1.0:
-				overtime_elapsed -= 1.0
-				_apply_overtime_damage()
-				if finished:
-					break
-				if int(elapsed - BATTLE_SECONDS) > 0 and int(elapsed - BATTLE_SECONDS) % 10 == 0:
-					overtime_rate_percent += 5.0
 
 
 func _process_attack_events() -> void:
@@ -363,14 +358,6 @@ func _resolve_ailment_tick() -> void:
 	_check_battle_end()
 
 
-func _apply_overtime_damage() -> void:
-	var damage_rate := overtime_rate_percent / 100.0
-	for side in range(2):
-		var max_hp := float(towers[side]["max_hp"])
-		_deal_damage(side, max_hp * damage_rate, false)
-	_check_battle_end()
-
-
 func _check_battle_end() -> void:
 	if finished:
 		return
@@ -393,7 +380,7 @@ func _finish(result: String, reason: String) -> void:
 func get_time_text() -> String:
 	if not overtime:
 		return "TIME  %02d" % maxi(0, int(ceil(BATTLE_SECONDS - elapsed)))
-	return "OVERTIME  +%02d  •  %.0f%% / sec" % [int(elapsed - BATTLE_SECONDS), overtime_rate_percent]
+	return "OVERTIME  +%02d  •  DAMAGE RULE PENDING" % int(elapsed - BATTLE_SECONDS)
 
 
 func get_tower_summary(side: int) -> Dictionary:
