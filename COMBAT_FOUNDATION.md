@@ -58,11 +58,14 @@ Empty slots are skipped. If a Battle Start ability defeats a tower, the battle s
 - Overtime damage schedule:
   - First 10 seconds: 1% of current HP per second.
   - After the first 10 seconds, damage increases by 5 percentage points every 10 seconds: 1%, 6%, 11%, 16%, and so on, always using current HP as the percentage base.
+- Overtime ends immediately when either tower reaches 0 HP.
+- If only the enemy tower reaches 0 first, the player wins.
+- If only the player tower reaches 0 first, the enemy wins.
 - If both towers reach 0 during the same overtime damage tick, the player wins.
+- The percentage base is each tower's current HP immediately before the tick; Maximum HP is not used.
 
 ### Pending
-- Whether overtime ends immediately when one tower reaches 0 on a tick different from the opponent's death.
-- No pending decision remains for the overtime percentage base; current HP is confirmed.
+- No overtime decisions remain pending.
 
 ---
 
@@ -469,13 +472,11 @@ These are agreed architecture and product requirements, not completed implementa
 Do not ask again about rules already marked confirmed above. Ask one focused question at a time only when a pending decision is needed for the next implementation step.
 
 Current known pending items:
-1. Overtime termination when only one tower reaches 0 on a tick.
-2. Exact overtime percentage base, if not Maximum HP.
-3. Negative Charge effect on maximum/current capacity.
-4. Expiration behavior for temporary Charge increases and unused temporary Charges.
-5. Selling-price rounding.
-6. Number suffixes beyond B (T or another convention).
-7. Any further implementation details discovered while building and testing combat.
+1. Negative Charge effect on maximum/current capacity.
+2. Expiration behavior for temporary Charge increases and unused temporary Charges.
+3. Selling-price rounding.
+4. Number suffixes beyond B (T or another convention).
+5. Any further implementation details discovered while building and testing combat.
 
 
 ---
@@ -487,5 +488,5 @@ Current known pending items:
 - The enemy board is generated at battle start by randomly selecting from all 10 current Mascot catalogue entries, independent of the player's selected Unit Tags. Repeated items are allowed; all nine enemy slots are filled.
 - The player's current Siege slot IDs are read from the shop state and preserved.
 - Implemented the first pass of normal battle timing, item cooldowns, Multicast sequencing, damage, independent Crit rolls, ailment application and global ticks, Block, Healing, Lifesteal, and the ten Mascot item abilities.
-- The 60-second timer transitions to an overtime clock. Overtime damage is deliberately not enabled yet because its percentage base and one-tower defeat handling still need final confirmation.
+- The 60-second timer transitions to an overtime clock. The confirmed overtime rules are: damage uses each tower's current HP as its percentage base; either tower reaching 0 HP ends overtime immediately; if both reach 0 on the same tick, the player wins. Overtime damage is not yet enabled in the engine implementation and still needs to be implemented and tested.
 - The normal battle engine and Mascot effects are an initial implementation only. They have not been parsed, run, or tested in Godot yet. Further balancing, edge-case handling, visual polish, and verification remain required.
