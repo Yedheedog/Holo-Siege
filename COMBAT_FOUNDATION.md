@@ -368,6 +368,12 @@ Special effects may target:
 
 ## 14. Data-driven item content and live updates
 
+### Permanent item IDs
+- Every item has a unique, permanent ID using lowercase letters, numbers, and underscores (snake_case), for example `sora_mascot_001`.
+- An item's ID never changes when its display name, stats, description, artwork, or ability data changes.
+- Existing saves and item references use the permanent ID, never the display name or filename-derived display text.
+- A deleted item ID must never be reused for a different item.
+
 ### Item file structure
 - Item definitions are stored as individual JSON files, grouped by rarity.
 - Item artwork is stored as individual PNG files, grouped by the same rarity and using the matching item filename.
