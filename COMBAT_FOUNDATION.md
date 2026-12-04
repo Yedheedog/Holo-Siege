@@ -471,5 +471,5 @@ Current known pending items:
 - The enemy board is generated at battle start by randomly selecting from all 10 current Mascot catalogue entries, independent of the player's selected Unit Tags. Repeated items are allowed; all nine enemy slots are filled.
 - The player's current Siege slot IDs are read from the shop state and preserved.
 - Implemented the first pass of normal battle timing, item cooldowns, Multicast sequencing, damage, independent Crit rolls, ailment application and global ticks, Block, Healing, Lifesteal, and the ten Mascot item abilities.
-- Overtime uses the agreed escalating rate based on Maximum HP: 1% per second for the first 10 seconds, then +5 percentage points every 10 seconds. A tower reaching 0 HP ends the battle immediately; simultaneous defeat resolves as a player win.
-- This is an initial implementation only. It has not been parsed, run, or tested in Godot yet. Further balancing, edge-case handling, visual polish, and verification remain required.
+- The 60-second timer transitions to an overtime clock. Overtime damage is deliberately not enabled yet because its percentage base and one-tower defeat handling still need final confirmation.
+- The normal battle engine and Mascot effects are an initial implementation only. They have not been parsed, run, or tested in Godot yet. Further balancing, edge-case handling, visual polish, and verification remain required.
