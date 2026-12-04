@@ -53,15 +53,16 @@ Empty slots are skipped. If a Battle Start ability defeats a tower, the battle s
 ### Overtime
 - If the normal 60-second timer reaches zero, overtime begins; the battle does not immediately end.
 - Overtime damages both towers simultaneously.
+- Overtime damage is calculated from each tower’s current HP immediately before that tick.
 - Overtime damage is applied through Block first, then HP.
 - Overtime damage schedule:
-  - First 10 seconds: 1% Maximum HP per second.
-  - After the first 10 seconds, damage increases by 5 percentage points every 10 seconds: 1%, 6%, 11%, 16%, and so on.
+  - First 10 seconds: 1% of current HP per second.
+  - After the first 10 seconds, damage increases by 5 percentage points every 10 seconds: 1%, 6%, 11%, 16%, and so on, always using current HP as the percentage base.
 - If both towers reach 0 during the same overtime damage tick, the player wins.
 
 ### Pending
 - Whether overtime ends immediately when one tower reaches 0 on a tick different from the opponent's death.
-- Confirm the precise percentage base for overtime damage if this needs to differ from Maximum HP.
+- No pending decision remains for the overtime percentage base; current HP is confirmed.
 
 ---
 
