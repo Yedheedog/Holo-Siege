@@ -320,6 +320,20 @@ Special effects may target:
 
 ## 11. Item copies and economy
 
+### Player economy and progression (confirmed 2026-12-04)
+
+- Starting Gold is **69** at the beginning of a new run.
+- XP required to reach the next level is `Max_XP = 56 + (4 × Current Level)`.
+- Remaining XP is `max(0, Max_XP - Current XP)`.
+- Instant Level-Up costs `ceil(Remaining XP × 1.0)`; Gold Per XP is **1.0** (1 Gold = 1 XP).
+- Daily income is `40 + (5 × Current Level)` Gold.
+- No income is paid on Day 1. Income is awarded when entering the Shop Phase from Day 2 onward, after each completed battle, including losses.
+- The income uses the player's level when entering that Shop Phase.
+- Rerolls cost **3 Gold** for the first 15 rerolls in each Shop Phase. Beginning with reroll 16, the cost increases by **2 Gold per additional reroll**: 16th = 5, 17th = 7, 18th = 9, etc.
+- The reroll counter resets on entering a new Shop Phase. Leveling up does not reset it.
+- XP is awarded after every battle; wins award more XP than losses. Exact win/loss XP amounts are **pending**.
+- Item prices continue to increase by 3% compounded each day and round up, as specified above.
+
 ### Copies
 - Multiple copies of the same item are allowed.
 - Each copy has independent cooldown, Charges, stats, and effects.
@@ -454,6 +468,7 @@ These are agreed architecture and product requirements, not completed implementa
 Do not ask again about rules already marked confirmed above. Ask one focused question at a time only when a pending decision is needed for the next implementation step.
 
 Current known pending items:
+0. Exact XP rewards for a battle win and loss.
 1. Overtime termination when only one tower reaches 0 on a tick.
 2. Exact overtime percentage base, if not Maximum HP.
 3. Negative Charge effect on maximum/current capacity.
