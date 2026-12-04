@@ -408,9 +408,14 @@ Special effects may target:
 - A genuinely new effect mechanic or unsupported effect type may still require a game-code/APK update.
 
 ### First playable item set
-- The first playable prototype will use only the first 10 Mascot items supplied in the item spreadsheet.
-- Other Unit Tag item pools will be added later.
-- These first 10 items still need to be converted into the agreed JSON format and integrated; their presence in the spreadsheet does not mean they are already implemented.
+- The first playable prototype uses the 10 Mascot items supplied in the item spreadsheet: Sora, Roboco, Suichan, Miko, AZKi, Hachama, Oyaku, Korone, Mel, and Aki.
+- All 10 are Common rarity and Item Type Mascot.
+- Sora, Roboco, Suichan, Miko, and AZKi belong to JP: Gen 0.
+- Hachama, Oyaku, Korone, Mel, and Aki belong to JP: Gen 1.
+- Their prototype definitions are currently stored in `item_catalogue.gd` with permanent IDs, costs, base stats, and structured ability metadata. The unused generated 85-item placeholder catalogue and unused shop placeholder-name list have been removed.
+- The first shop pool therefore contains only these real Mascot definitions, filtered by the player's selected Unit Tags. Other Unit Tag item pools will be added later.
+- The structured ability metadata records the agreed rules, but the combat engine is still a placeholder; the abilities are not yet executing in battle.
+- The future Supabase JSON content pipeline remains planned and is not implemented by this prototype catalogue change.
 
 ### Supabase Storage and access
 - Use one Supabase Storage bucket for game content: item JSON, item pictures, patch manifest, and patch notes.
