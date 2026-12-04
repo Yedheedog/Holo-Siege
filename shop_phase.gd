@@ -7,6 +7,7 @@ var backpack: Array[String] = []
 var siege: Array[String] = ["", "", "", "", "", "", "", "", ""]
 var shop_frozen := false
 var player_level := 1
+var starting_gold := 69
 var backpack_open := false
 var selected_backpack_index := -1
 
@@ -40,6 +41,8 @@ func _load_saved_state() -> void:
 		shop_frozen = root.get_meta("holo_siege_shop_frozen")
 	if root.has_meta("holo_siege_player_level"):
 		player_level = int(root.get_meta("holo_siege_player_level"))
+	if root.has_meta("holo_siege_gold"):
+		starting_gold = int(root.get_meta("holo_siege_gold"))
 
 
 func _save_state() -> void:
@@ -49,6 +52,7 @@ func _save_state() -> void:
 	root.set_meta("holo_siege_board", siege)
 	root.set_meta("holo_siege_shop_frozen", shop_frozen)
 	root.set_meta("holo_siege_player_level", player_level)
+	root.set_meta("holo_siege_gold", starting_gold)
 
 
 func _generate_offers() -> void:
@@ -445,7 +449,7 @@ func _refresh_display() -> void:
 	if not is_inside_tree():
 		return
 	if level_label != null:
-		level_label.text = "LEVEL %d" % player_level
+		level_label.text = "LEVEL %d  •  GOLD %d" % [player_level, starting_gold]
 	if freeze_button != null:
 		freeze_button.text = "❄ UNFREEZE" if shop_frozen else "❄ FREEZE"
 	for i in range(offer_buttons.size()):
