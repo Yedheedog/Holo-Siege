@@ -265,4 +265,5 @@ func _item_text(item: Dictionary) -> String:
 func _return_to_shop() -> void:
 	get_tree().root.set_meta("holo_siege_battle_return_pending", true)
 	get_tree().root.set_meta("holo_siege_last_battle_winner", engine.winner)
+	get_tree().root.set_meta("holo_siege_battle_gold_gained", int(engine.get_tower_summary(0).get("gold_gained", 0)))
 	get_tree().change_scene_to_file("res://shop_phase.tscn")
