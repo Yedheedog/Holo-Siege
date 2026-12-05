@@ -589,7 +589,7 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		pointer_position = event.position
 		if event.pressed:
-			if not _point_over_item_control(pointer_position) and not _point_over_detail_panel(pointer_position):
+			if not _point_over_item_control(pointer_position):
 				_close_detail_panel()
 		elif press_active:
 			_finish_item_press()
@@ -854,6 +854,7 @@ func _build_detail_panel() -> void:
 	detail_panel.anchor_right = 0.985
 	detail_panel.anchor_bottom = 0.98
 	detail_panel.z_index = 30
+	detail_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	detail_panel.visible = false
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0.012, 0.025, 0.05, 0.98)
