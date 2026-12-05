@@ -384,6 +384,7 @@ func _resolve_chain_branch(side: int, source_slot: int, target_slot: int) -> voi
 	target["trigger_count"] = int(target.get("trigger_count", 0)) + 1
 	towers[side]["items"][target_slot] = target
 	_apply_activation_ability(side, 1 - side, target_slot, target, str(ability.get("effect_type", "")))
+	towers[side]["items"][target_slot] = target
 
 
 func _is_valid_adjacent(origin: int, target: int) -> bool:
@@ -415,6 +416,9 @@ func _add_bonus(item: Dictionary, stat_name: String, amount: float) -> void:
 	var bonuses: Dictionary = item.get("bonus_stats", {})
 	bonuses[stat_name] = float(bonuses.get(stat_name, 0.0)) + amount
 	item["bonus_stats"] = bonuses
+	var temporary: Dictionary = item.get("temporary_bonus_stats", {})
+	temporary[stat_name] = float(temporary.get(stat_name, 0.0)) + amount
+	item["temporary_bonus_stats"] = temporary
 
 
 func _add_bonus_to_slot(side: int, slot_index: int, stat_name: String, amount: float) -> void:
