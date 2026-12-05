@@ -517,7 +517,7 @@ Do not ask again about rules already marked confirmed above. Ask one focused que
 Current known pending items:
 1. Negative Charge effect on maximum/current capacity.
 2. Expiration behavior for temporary Charge increases and unused temporary Charges.
-3. Selling-price rounding.
+3. ~~Selling-price rounding.~~ Confirmed: refunds round up to the next whole Gold.
 4. Number suffixes beyond B (T or another convention).
 5. Any further implementation details discovered while building and testing combat.
 
@@ -549,3 +549,16 @@ Current known pending items:
 - The Battle Phase passes player instance data to the combat engine, which merges run-long stat bonuses into the corresponding battle item while preserving the board's 3×3 slot positions.
 - Version 1.0 includes the supplied Asacoco Injections (+3 Burn, +3 Bleed) and Ebifrion (+6 Heal) consumables. Type Potions are excluded from Version 1.0 and remain a possible post-launch feature.
 - This is a code implementation pass only. Godot parsing, touch-device behavior, drag target geometry, dialog behavior, scene transitions, and consumable combat results still require in-engine testing.
+
+
+## Version 1.0 item selling (implementation pass, 2026-12-05)
+
+- During Shop Phase, tapping an owned item in either the Siege grid or backpack opens its item detail panel. The panel includes a **Sell** button and displays only the calculated selling refund; it does not display the original purchase price.
+- Tapping **Sell** opens a Yes/No confirmation dialog naming the item and showing the Gold refund. **Yes** sells the item; **No** cancels without changing the item or Gold.
+- Refund is calculated from the item's actual recorded purchase price: `ceil(purchase_price × 0.60)`. The refund rounds up to the next whole Gold.
+- The purchase price is stored on the individual item-instance record at purchase time. Day-based catalogue price increases after purchase do not change that item's refund.
+- A successful sale immediately removes the item from either inventory location, frees its Siege slot if applicable, and adds the refund to Gold. Gold has no maximum limit.
+- Selling is available even while the shop is frozen. The Sell button exists only in the Shop Phase; it is not available during Battle Phase.
+- Permanent bonuses are stored on recipient item instances. Selling a donor does not remove bonuses already granted to recipients. Selling a recipient removes that item's own instance record and therefore its attached bonuses; bonuses do not transfer to another item.
+- Existing saves created before purchase-price tracking have no historical transaction price. On first load after this update, a legacy item without a recorded purchase price is assigned its current day-scaled catalogue price as a migration fallback. New purchases always record the exact amount paid.
+- This is a code implementation pass only. Godot parsing, touch interaction, confirmation behavior, save migration, Gold updates, and sale behavior still require in-engine testing.
