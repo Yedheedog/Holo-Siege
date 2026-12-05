@@ -169,7 +169,6 @@ func _sanitize_saved_items() -> void:
 		if item_id != "" and ItemCatalogue.get_item_by_id(item_id).is_empty():
 			_clear_incompatible_shop_state()
 			return
-	_ensure_item_instances()
 
 
 func _clear_incompatible_shop_state() -> void:
@@ -536,7 +535,6 @@ func _on_exit_shop_pressed() -> void:
 func _refresh_display() -> void:
 	if not is_inside_tree():
 		return
-	_ensure_item_instances()
 	if level_label != null:
 		level_label.text = "DAY %d  •  LEVEL %d  •  XP %d/%d  •  GOLD %d" % [shop_day, player_level, current_xp, _max_xp_for_level(), starting_gold]
 	if freeze_button != null:
@@ -569,7 +567,7 @@ func _refresh_display() -> void:
 	_refresh_detail_panel()
 
 
-func _create_item_instance(purchase_price: int = -1) -> String:
+func _create_item_instance(purchase_price: int) -> String:
 	var instance_id := "item_instance_%d" % next_instance_id
 	next_instance_id += 1
 	item_instances[instance_id] = {
@@ -579,42 +577,6 @@ func _create_item_instance(purchase_price: int = -1) -> String:
 	}
 	return instance_id
 
-
-func _ensure_item_instance_record(instance_id: String, item_id: String) -> void:
-	if not item_instances.has(instance_id):
-		item_instances[instance_id] = {"run_bonus_stats": {}, "added_item_types": []}
-	var instance: Dictionary = item_instances[instance_id]
-	if not instance.has("run_bonus_stats"):
-		instance["run_bonus_stats"] = {}
-	if not instance.has("added_item_types"):
-		instance["added_item_types"] = []
-	# Existing pre-selling saves have no recorded transaction price.
-	# Give those legacy items their current catalogue price as a migration fallback.
-	if not instance.has("purchase_price"):
-		instance["purchase_price"] = _item_current_price(item_id)
-	item_instances[instance_id] = instance
-
-
-func _ensure_item_instances() -> void:
-	while backpack_instance_ids.size() > backpack.size():
-		backpack_instance_ids.pop_back()
-	while backpack_instance_ids.size() < backpack.size():
-		var backpack_index := backpack_instance_ids.size()
-		backpack_instance_ids.append(_create_item_instance(_item_current_price(backpack[backpack_index])))
-	while siege_instance_ids.size() > siege.size():
-		siege_instance_ids.pop_back()
-	while siege_instance_ids.size() < siege.size():
-		siege_instance_ids.append("")
-	for i in range(siege.size()):
-		if siege[i] != "" and siege_instance_ids[i] == "":
-			siege_instance_ids[i] = _create_item_instance(_item_current_price(siege[i]))
-		elif siege[i] == "":
-			siege_instance_ids[i] = ""
-	for i in range(backpack_instance_ids.size()):
-		_ensure_item_instance_record(backpack_instance_ids[i], backpack[i])
-	for i in range(siege_instance_ids.size()):
-		if siege_instance_ids[i] != "":
-			_ensure_item_instance_record(siege_instance_ids[i], siege[i])
 
 
 func _process(delta: float) -> void:
@@ -965,7 +927,7 @@ func _refresh_detail_panel() -> void:
 	if not bonuses.is_empty(): lines.append("Run bonuses are included in the totals above.")
 	detail_label.text = _join_text(lines, "\n")
 	if sell_button != null:
-		var purchase_price := int(instance.get("purchase_price", _item_current_price(item_id)))
+		var purchase_price := int(instance["purchase_price"])
 		var refund := int(ceil(float(purchase_price) * 0.60))
 		sell_button.text = "SELL FOR %d GOLD" % refund
 		sell_button.visible = true
