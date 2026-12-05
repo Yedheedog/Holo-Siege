@@ -720,48 +720,48 @@ func _get_instance_at(kind: String, index: int) -> String:
 
 func _move_normal_item(target_kind: String, target_index: int) -> void:
 	if press_source_kind == "backpack":
-		var source := press_source_index
-		if source < 0 or source >= backpack.size(): return
+		var source_backpack_index := press_source_index
+		if source_backpack_index < 0 or source_backpack_index >= backpack.size(): return
 		if target_kind == "siege":
 			var old_item := siege[target_index]
 			var old_instance := siege_instance_ids[target_index]
-			siege[target_index] = backpack[source]
-			siege_instance_ids[target_index] = backpack_instance_ids[source]
+			siege[target_index] = backpack[source_backpack_index]
+			siege_instance_ids[target_index] = backpack_instance_ids[source_backpack_index]
 			if old_item == "":
-				backpack.remove_at(source)
-				backpack_instance_ids.remove_at(source)
+				backpack.remove_at(source_backpack_index)
+				backpack_instance_ids.remove_at(source_backpack_index)
 			else:
-				backpack[source] = old_item
-				backpack_instance_ids[source] = old_instance
+				backpack[source_backpack_index] = old_item
+				backpack_instance_ids[source_backpack_index] = old_instance
 		elif target_kind == "backpack" and target_index >= 0 and target_index < backpack.size():
-			var swap_item := backpack[target_index]
-			var swap_instance := backpack_instance_ids[target_index]
-			backpack[target_index] = backpack[source]
-			backpack_instance_ids[target_index] = backpack_instance_ids[source]
-			backpack[source] = swap_item
-			backpack_instance_ids[source] = swap_instance
+			var swap_item_backpack := backpack[target_index]
+			var swap_instance_backpack := backpack_instance_ids[target_index]
+			backpack[target_index] = backpack[source_backpack_index]
+			backpack_instance_ids[target_index] = backpack_instance_ids[source_backpack_index]
+			backpack[source_backpack_index] = swap_item_backpack
+			backpack_instance_ids[source_backpack_index] = swap_instance_backpack
 	elif press_source_kind == "siege":
-		var source := press_source_index
-		if source < 0 or source >= siege.size(): return
+		var source_siege_index := press_source_index
+		if source_siege_index < 0 or source_siege_index >= siege.size(): return
 		if target_kind == "siege":
-			var swap_item := siege[target_index]
-			var swap_instance := siege_instance_ids[target_index]
-			siege[target_index] = siege[source]
-			siege_instance_ids[target_index] = siege_instance_ids[source]
-			siege[source] = swap_item
-			siege_instance_ids[source] = swap_instance
+			var swap_item_siege := siege[target_index]
+			var swap_instance_siege := siege_instance_ids[target_index]
+			siege[target_index] = siege[source_siege_index]
+			siege_instance_ids[target_index] = siege_instance_ids[source_siege_index]
+			siege[source_siege_index] = swap_item_siege
+			siege_instance_ids[source_siege_index] = swap_instance_siege
 		elif target_kind == "backpack":
-			var swap_item := backpack[target_index]
-			var swap_instance := backpack_instance_ids[target_index]
-			backpack[target_index] = siege[source]
-			backpack_instance_ids[target_index] = siege_instance_ids[source]
-			siege[source] = swap_item
-			siege_instance_ids[source] = swap_instance
+			var swap_item_to_backpack := backpack[target_index]
+			var swap_instance_to_backpack := backpack_instance_ids[target_index]
+			backpack[target_index] = siege[source_siege_index]
+			backpack_instance_ids[target_index] = siege_instance_ids[source_siege_index]
+			siege[source_siege_index] = swap_item_to_backpack
+			siege_instance_ids[source_siege_index] = swap_instance_to_backpack
 		elif target_kind == "backpack_area":
-			backpack.append(siege[source])
-			backpack_instance_ids.append(siege_instance_ids[source])
-			siege[source] = ""
-			siege_instance_ids[source] = ""
+			backpack.append(siege[source_siege_index])
+			backpack_instance_ids.append(siege_instance_ids[source_siege_index])
+			siege[source_siege_index] = ""
+			siege_instance_ids[source_siege_index] = ""
 	status_label.text = "Item moved."
 	_save_state()
 	_refresh_display()
