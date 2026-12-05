@@ -865,6 +865,7 @@ func _build_detail_panel() -> void:
 	add_child(detail_panel)
 	detail_label = Label.new()
 	detail_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	detail_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	detail_label.offset_left = 10
 	detail_label.offset_top = 8
 	detail_label.offset_right = -10
