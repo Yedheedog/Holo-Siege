@@ -533,3 +533,18 @@ Current known pending items:
 - Added first-pass chain-target resolution in combat_engine.gd: explicit chain targets resolve by Siege slot order; chain activations run the target ability without a normal attack, cooldown start, Charge spend, or Multicast; zero-Charge items are ineligible; Battle Start/End abilities are excluded; self-targeting is blocked; branches are not deduplicated; tower defeat cancels further processing. A high emergency execution budget prevents accidental runaway loops; this is a software safety circuit, not an intended gameplay chain cap.
 - The full event-propagation matrix (healing, Block, ailments, stat changes, cooldown, Gold, Maximum HP, and excluded damage/Charge/Shock events) is documented as the target behavior but is not yet fully wired into engine events.
 - The 60-second timer and overtime logic remain first-pass implementation only. The engine, new items, condition evaluator, and chain behavior have not been parsed, run, or tested in Godot. Runtime testing, balancing, event propagation, consumable application, item-instance persistence, and edge-case verification remain required.
+
+
+## Version 1.0 shop interaction and consumables (implementation pass)
+
+- Item buttons on the Siege board and in the backpack support tap-to-open-details and a 1-second hold-to-drag gesture.
+- The detail panel shows the item's name, Unit Tag, Item Type(s), rarity, and nonzero current stats. Run-long consumable bonuses are included in the displayed stat totals.
+- Tapping another item switches the detail panel to that item. Tapping elsewhere closes the panel. Beginning a drag closes the panel.
+- Normal items use the same drag interaction to move or swap between Siege slots and backpack positions. Moving an item preserves its unique item-instance ID.
+- A purchased consumable enters the backpack. Dragging it onto a non-consumable item opens a confirmation dialog showing the consumable name, effect, and target item name.
+- **Yes** applies the supported effect immediately during Shop Phase and removes the consumable. **No** closes the dialog without moving or consuming the item; it remains in its original backpack position.
+- If the target is invalid or the effect cannot be applied, the consumable is not consumed.
+- Item-instance records are stored separately from catalogue definitions. The current instance record stores run-long stat bonuses and an added_item_types array for future compatibility. Instance IDs travel with items between the backpack and Siege.
+- The Battle Phase passes player instance data to the combat engine, which merges run-long stat bonuses into the corresponding battle item while preserving the board's 3×3 slot positions.
+- Version 1.0 includes the supplied Asacoco Injections (+3 Burn, +3 Bleed) and Ebifrion (+6 Heal) consumables. Type Potions are excluded from Version 1.0 and remain a possible post-launch feature.
+- This is a code implementation pass only. Godot parsing, touch-device behavior, drag target geometry, dialog behavior, scene transitions, and consumable combat results still require in-engine testing.
