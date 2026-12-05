@@ -797,7 +797,7 @@ func _show_consumable_confirmation(consumable_instance_id: String, target_instan
 
 
 func _consumable_effect_text(ability: Dictionary) -> String:
-	var effects: Array[String] = []
+	var effects: Array = []
 	for stat in ["damage", "burn", "bleed", "poison", "shock", "heal", "block", "crit", "lifesteal"]:
 		if ability.has(stat): effects.append("%s +%s" % [stat.capitalize(), str(ability[stat])])
 	return _join_text(effects, ", ") if not effects.is_empty() else "No supported effect"
@@ -896,7 +896,7 @@ func _refresh_detail_panel() -> void:
 	var bonuses: Dictionary = instance.get("run_bonus_stats", {})
 	for stat in bonuses:
 		stats[stat] = float(stats.get(stat, 0.0)) + float(bonuses[stat])
-	var lines: Array[String] = [
+	var lines: Array = [
 		str(definition.get("name", item_id)),
 		"Unit Tag: " + str(definition.get("unit_tag", "Unknown")),
 		"Item Type(s): " + _join_text(definition.get("item_types", []), ", "),
@@ -907,7 +907,7 @@ func _refresh_detail_panel() -> void:
 	for stat in keys:
 		if float(stats[stat]) != 0.0: lines.append("%s: %s" % [str(stat).capitalize(), str(stats[stat])])
 	if not bonuses.is_empty(): lines.append("Run bonuses are included in the totals above.")
-	detail_label.text = "\\n".join(lines)
+	detail_label.text = _join_text(lines, "\n")
 
 
 func _close_detail_panel() -> void:
