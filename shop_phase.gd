@@ -941,7 +941,7 @@ func _show_sell_confirmation() -> void:
 		_close_detail_panel()
 		return
 	var instance: Dictionary = item_instances.get(detail_instance_id, {})
-	var purchase_price := int(instance.get("purchase_price", _item_current_price(item_id)))
+	var purchase_price := int(instance["purchase_price"])
 	var refund := int(ceil(float(purchase_price) * 0.60))
 	var definition: Dictionary = ItemCatalogue.get_item_by_id(item_id)
 	var dialog := ConfirmationDialog.new()
@@ -961,7 +961,7 @@ func _sell_item_instance(instance_id: String) -> void:
 	if item_id == "":
 		return
 	var instance: Dictionary = item_instances.get(instance_id, {})
-	var purchase_price := int(instance.get("purchase_price", _item_current_price(item_id)))
+	var purchase_price := int(instance["purchase_price"])
 	var refund := int(ceil(float(purchase_price) * 0.60))
 	var definition: Dictionary = ItemCatalogue.get_item_by_id(item_id)
 	var item_name := str(definition.get("name", item_id))
