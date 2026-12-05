@@ -568,6 +568,12 @@ func _ensure_item_instances() -> void:
 			siege_instance_ids[i] = _create_item_instance()
 		elif siege[i] == "":
 			siege_instance_ids[i] = ""
+	for instance_id in backpack_instance_ids:
+		if not item_instances.has(instance_id):
+			item_instances[instance_id] = {"run_bonus_stats": {}, "added_item_types": []}
+	for instance_id in siege_instance_ids:
+		if instance_id != "" and not item_instances.has(instance_id):
+			item_instances[instance_id] = {"run_bonus_stats": {}, "added_item_types": []}
 
 
 func _process(delta: float) -> void:
@@ -670,8 +676,9 @@ func _finish_item_press() -> void:
 func _point_over_item_control(point: Vector2) -> bool:
 	for control in siege_buttons:
 		if control.get_global_rect().has_point(point): return true
-	for control in backpack_buttons:
-		if is_instance_valid(control) and control.get_global_rect().has_point(point): return true
+	if backpack_open:
+		for control in backpack_buttons:
+			if is_instance_valid(control) and control.get_global_rect().has_point(point): return true
 	return false
 
 
@@ -683,9 +690,10 @@ func _find_item_drop_target(point: Vector2) -> Dictionary:
 	for i in range(siege_buttons.size()):
 		if siege_buttons[i].get_global_rect().has_point(point):
 			return {"kind": "siege", "index": i}
-	for i in range(backpack_buttons.size()):
-		if is_instance_valid(backpack_buttons[i]) and backpack_buttons[i].get_global_rect().has_point(point):
-			return {"kind": "backpack", "index": i}
+	if backpack_open:
+		for i in range(backpack_buttons.size()):
+			if is_instance_valid(backpack_buttons[i]) and backpack_buttons[i].get_global_rect().has_point(point):
+				return {"kind": "backpack", "index": i}
 	if backpack_panel != null and backpack_panel.visible and backpack_panel.get_global_rect().has_point(point):
 		return {"kind": "backpack_area", "index": -1}
 	return {}
@@ -782,6 +790,8 @@ func _show_consumable_confirmation(consumable_instance_id: String, target_instan
 	dialog.ok_button_text = "Yes"
 	dialog.cancel_button_text = "No"
 	dialog.confirmed.connect(_confirm_consumable_use.bind(consumable_instance_id, target_instance_id))
+	dialog.confirmed.connect(dialog.queue_free)
+	dialog.canceled.connect(dialog.queue_free)
 	add_child(dialog)
 	dialog.popup_centered(Vector2i(520, 300))
 
