@@ -376,6 +376,9 @@ Special effects may target:
 - The income uses the player's level when entering that Shop Phase.
 - Rerolls cost **3 Gold** for the first 15 rerolls in each Shop Phase. Beginning with reroll 16, the cost increases by **2 Gold per additional reroll**: 16th = 5, 17th = 7, 18th = 9, etc.
 - The reroll counter resets on entering a new Shop Phase. Leveling up does not reset it.
+- **Freeze:** tapping Freeze locks the current shop offers and carries those exact remaining offers into the next Shop Phase. While frozen, Reroll is blocked.
+- **Unfreeze:** tapping Unfreeze unlocks the current offers without changing them. The player may then manually tap Reroll; offers never refresh merely because the player unfreezes.
+- On entering the next Shop Phase after a battle, generate a fresh offer set only if the shop is not frozen. If frozen, preserve the remaining offers. The frozen state remains active until the player explicitly unfreezes.
 - XP is awarded after every completed battle when entering the next Shop Phase: **15 XP for a win** and **11 XP for a loss**.
 - XP carries over across level-ups. Battle XP automatically levels the player up whenever Current XP reaches the current level requirement; repeat as many times as the XP total allows. Each level-up subtracts that level's XP requirement from Current XP, then checks the next level's requirement. Do not reset XP to zero. The instant Level-Up button pays only the remaining XP gap, then applies the same carry-over subtraction.
 - Item prices continue to increase by 3% compounded each day and round up, as specified above.
@@ -391,10 +394,7 @@ Special effects may target:
 - Formula: Price = Base Cost × 1.03^(Day - 1).
 - Price rounds up to the next whole number.
 - A new day begins immediately upon entering Shop Phase.
-- Selling returns 60% of the current price.
-
-### Pending
-- Selling-price rounding rule has not been confirmed.
+- Selling refunds `ceil(actual purchase price × 0.60)`, rounded up to the next whole Gold. The actual purchase price is stored on each item instance, so later daily price increases do not affect its refund.
 
 ---
 
@@ -562,3 +562,12 @@ Current known pending items:
 - Permanent bonuses are stored on recipient item instances. Selling a donor does not remove bonuses already granted to recipients. Selling a recipient removes that item's own instance record and therefore its attached bonuses; bonuses do not transfer to another item.
 - Existing saves created before purchase-price tracking have no historical transaction price. On first load after this update, a legacy item without a recorded purchase price is assigned its current day-scaled catalogue price as a migration fallback. New purchases always record the exact amount paid.
 - This is a code implementation pass only. Godot parsing, touch interaction, confirmation behavior, save migration, Gold updates, and sale behavior still require in-engine testing.
+
+
+## Shop Freeze and offer refresh correction (implementation pass, 2026-12-05)
+
+- Tapping Freeze locks the current remaining offers and preserves them across the next Battle Phase into the following Shop Phase.
+- While frozen, manual Reroll is blocked.
+- Tapping Unfreeze unlocks the current offers but does not alter them. The player must manually tap Reroll to replace them.
+- When returning from a battle, a fresh offer set is generated automatically only if the shop is not frozen. The frozen toggle remains active until the player explicitly unfreezes.
+- This is a code implementation pass only. Godot parsing, scene-transition behavior, and Android interaction still require in-engine testing.
