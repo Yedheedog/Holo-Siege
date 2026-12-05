@@ -1,6 +1,7 @@
 extends RefCounted
 
 const ItemCatalogue = preload("res://item_catalogue.gd")
+const AbilityConditions = preload("res://ability_condition_system.gd")
 const BATTLE_SECONDS := 60.0
 const STEP_SECONDS := 0.01
 const AILMENT_NAMES := ["burn", "bleed", "shock", "poison"]
@@ -15,6 +16,8 @@ var finished := false
 var winner := ""
 var finish_reason := ""
 var towers: Array[Dictionary] = []
+var chain_resolutions_this_event := 0
+const CHAIN_SAFETY_BUDGET := 10000
 
 
 func start_battle(player_item_ids: Array) -> void:
@@ -38,7 +41,10 @@ func start_battle(player_item_ids: Array) -> void:
 	if player_ids.size() > 9:
 		player_ids.resize(9)
 
-	var all_items := ItemCatalogue.get_all_items()
+	var all_items: Array[Dictionary] = []
+	for candidate in ItemCatalogue.get_all_items():
+		if not bool(candidate.get("is_consumable", false)):
+			all_items.append(candidate)
 	var enemy_ids: Array = []
 	for slot_index in range(9):
 		var random_item: Dictionary = all_items[randi_range(0, all_items.size() - 1)]
@@ -53,6 +59,7 @@ func _make_tower(tower_name: String, item_ids: Array) -> Dictionary:
 	var tower := {
 		"name": tower_name,
 		"max_hp": 800.0,
+		"gold_gained": 0,
 		"hp": 800.0,
 		"block": 0.0,
 		"ailments": {"poison": 0, "burn": 0, "bleed": 0, "shock": 0},
@@ -77,13 +84,16 @@ func _make_tower(tower_name: String, item_ids: Array) -> Dictionary:
 			"stats": stats,
 			"ability": definition.get("ability", {}).duplicate(true),
 			"bonus_stats": {},
+			"permanent_bonus_stats": {},
+			"temporary_bonus_stats": {},
+			"run_bonus_stats": {},
 			"trigger_count": 0,
 			"next_activation_at": cooldown,
 			"pending_multicast": 0,
 			"next_multicast_at": 0.0,
-			"charges": -1,
-			"max_charges": -1,
-			"active": true,
+			"charges": int(stats.get("charges", -1)),
+			"max_charges": int(stats.get("charges", -1)),
+			"active": int(stats.get("charges", -1)) != 0,
 			"shock_delay_total": 0.0
 		})
 	return tower
@@ -147,6 +157,14 @@ func _process_attack_events() -> void:
 func _start_item_activation(side: int, slot_index: int, item: Dictionary) -> void:
 	var cooldown := maxf(1.0, _item_stat(item, "cooldown", 1.0))
 	var multicast := maxi(0, int(floor(_item_stat(item, "multicast", 0.0))))
+	if int(item.get("charges", -1)) == 0:
+		item["active"] = false
+		towers[side]["items"][slot_index] = item
+		return
+	if int(item.get("charges", -1)) > 0:
+		item["charges"] = int(item["charges"]) - 1
+		if int(item["charges"]) == 0:
+			item["active"] = false
 	item["next_activation_at"] = elapsed + cooldown
 	item["shock_delay_total"] = 0.0
 	item["pending_multicast"] = multicast
@@ -159,6 +177,7 @@ func _execute_attack(side: int, slot_index: int, item: Dictionary) -> void:
 	var own_index := side
 	var enemy_index := 1 - side
 	var ability_type := str(item.get("ability", {}).get("effect_type", ""))
+	chain_resolutions_this_event = 0
 	var trigger_number := int(item.get("trigger_count", 0)) + 1
 	item["trigger_count"] = trigger_number
 
@@ -204,6 +223,8 @@ func _execute_attack(side: int, slot_index: int, item: Dictionary) -> void:
 		_heal(own_index, dealt * lifesteal_percent / 100.0, false)
 
 	if is_critical:
+		if ability_type == "bleed_on_crit":
+			_add_ailment(enemy_index, "bleed", int(item["ability"].get("bleed", 3)))
 		if ability_type == "self_damage_on_crit":
 			_add_bonus(item, "damage", float(item["ability"].get("damage_bonus", 3.0)))
 	else:
@@ -216,7 +237,46 @@ func _execute_attack(side: int, slot_index: int, item: Dictionary) -> void:
 
 
 func _apply_activation_ability(own_index: int, enemy_index: int, slot_index: int, item: Dictionary, ability_type: String) -> void:
+	if not AbilityConditions.conditions_pass(item.get("ability", {}), towers[own_index], slot_index):
+		return
 	match ability_type:
+		"on_trigger_gain_block":
+			towers[own_index]["block"] = float(towers[own_index]["block"]) + float(item["ability"].get("block_bonus", 1.0))
+		"left_magic_enemy_poison":
+			_add_ailment(enemy_index, "poison", int(item["ability"].get("enemy_poison", 3)))
+		"heal_per_enemy_poison":
+			var poison_count := int(towers[enemy_index]["ailments"].get("poison", 0))
+			var extra_heal := minf(float(poison_count) * float(item["ability"].get("heal_per_stack", 2.0)), float(item["ability"].get("maximum_heal", 6.0)))
+			_heal(own_index, extra_heal)
+		"restore_right_charge":
+			var right_slot := slot_index + 1
+			if slot_index % 3 < 2 and right_slot < 9:
+				var right_item: Dictionary = towers[own_index]["items"][right_slot]
+				if not right_item.is_empty() and int(right_item.get("max_charges", -1)) > 0:
+					right_item["charges"] = mini(int(right_item.get("max_charges", 0)), int(right_item.get("charges", 0)) + int(item["ability"].get("charge_restore", 1)))
+					right_item["active"] = int(right_item["charges"]) != 0
+					towers[own_index]["items"][right_slot] = right_item
+		"heal_if_side_magic":
+			if _side_has_type(own_index, slot_index, "Magic"):
+				_heal(own_index, float(item["ability"].get("heal", 2.0)))
+		"bottom_mascot_multicast":
+			var bottom_slot := slot_index + 3
+			if bottom_slot < 9 and _slot_has_type(own_index, bottom_slot, "Mascot"):
+				_add_bonus(item, "multicast", float(item["ability"].get("multicast_bonus", 1.0)))
+		"gain_gold":
+			towers[own_index]["gold_gained"] = int(towers[own_index].get("gold_gained", 0)) + int(item["ability"].get("gold", 3))
+		"shield_if_side_weapon":
+			if _side_has_type(own_index, slot_index, "Weapon"):
+				towers[own_index]["block"] = float(towers[own_index]["block"]) + float(item["ability"].get("block", 1.0))
+		"burn_per_adjacent_tag":
+			var matching_tags := _count_matching_positions(own_index, slot_index, ["left", "right"], "unit_tag", str(item["ability"].get("unit_tag", "JP: Gen 4")))
+			_add_ailment(enemy_index, "burn", matching_tags * int(item["ability"].get("burn_per_matching_item", 1)))
+		"reduce_own_remaining_cooldown":
+			item["next_activation_at"] = maxf(elapsed, float(item.get("next_activation_at", elapsed)) - float(item["ability"].get("cooldown_reduction", 0.3)))
+		"buff_left_item_damage":
+			if slot_index % 3 > 0:
+				_add_bonus_to_slot(own_index, slot_index - 1, "damage", float(item["ability"].get("damage_bonus", 10.0)))
+		
 		"adjacent_type_count_shield":
 			var matching := 0
 			for neighbor in [slot_index + 3, slot_index - 1, slot_index + 1]:
@@ -247,6 +307,83 @@ func _apply_activation_ability(own_index: int, enemy_index: int, slot_index: int
 			_add_bonus(item, "lifesteal", float(item["ability"].get("lifesteal_bonus_each_trigger", 5.0)))
 		"flat_self_poison":
 			_add_ailment(own_index, "poison", int(item["ability"].get("poison", 1)))
+
+	_resolve_chain_targets(own_index, slot_index, item)
+
+
+func _side_has_type(side: int, slot_index: int, item_type: String) -> bool:
+	var left_ok := slot_index % 3 > 0 and _slot_has_type(side, slot_index - 1, item_type)
+	var right_ok := slot_index % 3 < 2 and _slot_has_type(side, slot_index + 1, item_type)
+	return left_ok or right_ok
+
+
+func _count_matching_positions(side: int, slot_index: int, positions: Array, field: String, expected: String) -> int:
+	var count := 0
+	for position in positions:
+		var target_slot := -1
+		match str(position):
+			"left":
+				if slot_index % 3 > 0: target_slot = slot_index - 1
+			"right":
+				if slot_index % 3 < 2: target_slot = slot_index + 1
+			"above":
+				if slot_index >= 3: target_slot = slot_index - 3
+			"below":
+				if slot_index < 6: target_slot = slot_index + 3
+		if target_slot < 0:
+			continue
+		var target: Dictionary = towers[side]["items"][target_slot]
+		if not target.is_empty() and str(target.get(field, "")) == expected:
+			count += 1
+	return count
+
+
+func _resolve_chain_targets(side: int, source_slot: int, source_item: Dictionary) -> void:
+	var raw_targets: Array = source_item.get("ability", {}).get("chain_targets", [])
+	var targets: Array[int] = []
+	for raw_target in raw_targets:
+		var target_slot := -1
+		if raw_target is int:
+			target_slot = int(raw_target)
+		else:
+			match str(raw_target):
+				"left":
+					if source_slot % 3 > 0: target_slot = source_slot - 1
+				"right":
+					if source_slot % 3 < 2: target_slot = source_slot + 1
+				"above":
+					if source_slot >= 3: target_slot = source_slot - 3
+				"below":
+					if source_slot < 6: target_slot = source_slot + 3
+		if target_slot >= 0 and target_slot < 9 and target_slot != source_slot and not targets.has(target_slot):
+			targets.append(target_slot)
+	targets.sort()
+	for target_slot in targets:
+		if finished:
+			return
+		_resolve_chain_branch(side, source_slot, target_slot)
+
+
+func _resolve_chain_branch(side: int, source_slot: int, target_slot: int) -> void:
+	if finished or target_slot == source_slot:
+		return
+	chain_resolutions_this_event += 1
+	if chain_resolutions_this_event > CHAIN_SAFETY_BUDGET:
+		return
+	var target: Dictionary = towers[side]["items"][target_slot]
+	if target.is_empty() or not bool(target.get("active", true)):
+		return
+	if int(target.get("charges", -1)) == 0:
+		return
+	var ability: Dictionary = target.get("ability", {})
+	var trigger := str(ability.get("trigger", "on_activate"))
+	if trigger == "battle_start" or trigger == "battle_end":
+		return
+	if not AbilityConditions.conditions_pass(ability, towers[side], target_slot):
+		return
+	target["trigger_count"] = int(target.get("trigger_count", 0)) + 1
+	towers[side]["items"][target_slot] = target
+	_apply_activation_ability(side, 1 - side, target_slot, target, str(ability.get("effect_type", "")))
 
 
 func _is_valid_adjacent(origin: int, target: int) -> bool:
