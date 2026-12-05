@@ -218,8 +218,7 @@ static func get_all_items() -> Array[Dictionary]:
 				"poison": 1,
 				"duration": "current_battle"
 			}
-		}
-
+		},
 		{
 			"id": "onion_maid_anchor_aqua_001",
 			"name": "Onion Maid Anchor (Aqua)",
@@ -238,7 +237,7 @@ static func get_all_items() -> Array[Dictionary]:
 			"item_types": ["Magic"],
 			"cost": 24,
 			"stats": {"damage": 4, "cooldown": 3.5, "charges": 2, "poison": 2},
-			"ability": {"effect_type": "left_magic_enemy_poison", "trigger": "on_activate", "conditions": [{"target": "immediately_left", "item_type": "Magic"}], "logic": "AND", "enemy_poison": 3}
+			"ability": {"effect_type": "left_magic_enemy_poison", "trigger": "on_activate", "conditions": [{"position": "left", "item_type": "Magic"}], "logic": "AND", "enemy_poison": 3}
 		},
 		{
 			"id": "oni_twin_blades_ayame_001",
