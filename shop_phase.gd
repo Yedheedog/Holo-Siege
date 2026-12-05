@@ -13,7 +13,22 @@ var shop_day := 1
 var rerolls_this_shop := 0
 const GOLD_PER_XP := 1.0
 var backpack_open := false
-var selected_backpack_index := -1
+var backpack_instance_ids: Array[String] = []
+var siege_instance_ids: Array[String] = ["", "", "", "", "", "", "", "", ""]
+var item_instances: Dictionary = {}
+var next_instance_id := 1
+var press_active := false
+var press_elapsed := 0.0
+var press_source_kind := ""
+var press_source_index := -1
+var press_source_item_id := ""
+var press_source_instance_id := ""
+var pointer_position := Vector2.ZERO
+var drag_active := false
+var drag_preview: Label
+var detail_panel: Panel
+var detail_label: Label
+var detail_instance_id := ""
 
 var offer_buttons: Array[Button] = []
 var siege_buttons: Array[Button] = []
@@ -25,6 +40,7 @@ var backpack_panel: Panel
 var backpack_grid: GridContainer
 
 func _ready() -> void:
+	set_process(true)
 	randomize()
 	_load_saved_state()
 	_sanitize_saved_items()
@@ -53,6 +69,15 @@ func _load_saved_state() -> void:
 		shop_day = int(root.get_meta("holo_siege_shop_day"))
 	if root.has_meta("holo_siege_rerolls_this_shop"):
 		rerolls_this_shop = int(root.get_meta("holo_siege_rerolls_this_shop"))
+	for value in root.get_meta("holo_siege_backpack_instance_ids", []):
+		backpack_instance_ids.append(str(value))
+	var saved_board_ids: Array = root.get_meta("holo_siege_board_instance_ids", [])
+	if not saved_board_ids.is_empty():
+		siege_instance_ids.clear()
+		for value in saved_board_ids:
+			siege_instance_ids.append(str(value))
+	item_instances = root.get_meta("holo_siege_item_instances", {})
+	next_instance_id = int(root.get_meta("holo_siege_next_instance_id", 1))
 	_process_battle_return()
 
 
@@ -67,6 +92,10 @@ func _save_state() -> void:
 	root.set_meta("holo_siege_current_xp", current_xp)
 	root.set_meta("holo_siege_shop_day", shop_day)
 	root.set_meta("holo_siege_rerolls_this_shop", rerolls_this_shop)
+	root.set_meta("holo_siege_backpack_instance_ids", backpack_instance_ids)
+	root.set_meta("holo_siege_board_instance_ids", siege_instance_ids)
+	root.set_meta("holo_siege_item_instances", item_instances)
+	root.set_meta("holo_siege_next_instance_id", next_instance_id)
 
 
 func _process_battle_return() -> void:
@@ -135,14 +164,17 @@ func _sanitize_saved_items() -> void:
 		if item_id != "" and ItemCatalogue.get_item_by_id(item_id).is_empty():
 			_clear_incompatible_shop_state()
 			return
+	_ensure_item_instances()
 
 
 func _clear_incompatible_shop_state() -> void:
 	offers.clear()
 	backpack.clear()
 	siege = ["", "", "", "", "", "", "", "", ""]
+	backpack_instance_ids.clear()
+	siege_instance_ids = ["", "", "", "", "", "", "", "", ""]
+	item_instances.clear()
 	shop_frozen = false
-	selected_backpack_index = -1
 
 
 func _item_display_name(item_id: String) -> String:
@@ -235,7 +267,7 @@ func _build_screen() -> void:
 		slot.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		slot.add_theme_font_size_override("font_size", 16)
 		_apply_font(slot)
-		slot.pressed.connect(_on_siege_slot_pressed.bind(i))
+		slot.gui_input.connect(_on_item_control_gui_input.bind("siege", i))
 		board.add_child(slot)
 		siege_buttons.append(slot)
 
@@ -327,6 +359,7 @@ func _build_screen() -> void:
 	root_layout.add_child(status_label)
 
 	_build_backpack_popup()
+	_build_detail_panel()
 	_refresh_display()
 
 
@@ -399,7 +432,7 @@ func _build_backpack_popup() -> void:
 	header.add_child(close_button)
 
 	var hint := Label.new()
-	hint.text = "Select an item, then tap a Siege slot. Tap an occupied Siege slot to return it here."
+	hint.text = "Tap an item for details. Hold for 1 second, then drag it between your Siege and backpack."
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.add_theme_font_size_override("font_size", 14)
 	_apply_font(hint)
@@ -422,47 +455,17 @@ func _apply_font(control: Control) -> void:
 func _toggle_backpack() -> void:
 	backpack_open = not backpack_open
 	backpack_panel.visible = backpack_open
-	selected_backpack_index = -1
 	_refresh_display()
 
 
 func _on_offer_pressed(index: int) -> void:
 	if index >= offers.size() or offers[index] == "":
 		return
-	backpack.append(offers[index])
-	var item_name := _item_display_name(backpack.back()).get_slice("\n", 0)
+	var item_id := offers[index]
+	backpack.append(item_id)
+	backpack_instance_ids.append(_create_item_instance())
 	offers[index] = ""
-	status_label.text = "Added to backpack: " + item_name
-	_save_state()
-	_refresh_display()
-
-
-func _on_backpack_item_pressed(index: int) -> void:
-	selected_backpack_index = index
-	status_label.text = "Selected " + _item_display_name(backpack[index]).get_slice("\n", 0) + ". Now tap a Siege slot."
-	_refresh_display()
-
-
-func _on_siege_slot_pressed(index: int) -> void:
-	if not backpack_open:
-		return
-	if selected_backpack_index >= 0 and selected_backpack_index < backpack.size():
-		var chosen: String = backpack[selected_backpack_index]
-		if siege[index] == "":
-			siege[index] = chosen
-			backpack.remove_at(selected_backpack_index)
-		else:
-			var displaced: String = siege[index]
-			siege[index] = chosen
-			backpack[selected_backpack_index] = displaced
-		selected_backpack_index = -1
-		status_label.text = "Siege arrangement updated."
-	elif siege[index] != "":
-		backpack.append(siege[index])
-		status_label.text = "Returned " + _item_display_name(siege[index]).get_slice("\n", 0) + " to backpack."
-		siege[index] = ""
-	else:
-		status_label.text = "Choose a backpack item first."
+	status_label.text = "Added to backpack: " + _item_display_name(item_id).get_slice("\n", 0)
 	_save_state()
 	_refresh_display()
 
@@ -511,6 +514,7 @@ func _on_exit_shop_pressed() -> void:
 func _refresh_display() -> void:
 	if not is_inside_tree():
 		return
+	_ensure_item_instances()
 	if level_label != null:
 		level_label.text = "DAY %d  •  LEVEL %d  •  XP %d/%d  •  GOLD %d" % [shop_day, player_level, current_xp, _max_xp_for_level(), starting_gold]
 	if freeze_button != null:
@@ -527,13 +531,11 @@ func _refresh_display() -> void:
 	for i in range(backpack.size()):
 		var item_button := Button.new()
 		item_button.text = _item_display_name(backpack[i])
-		if i == selected_backpack_index:
-			item_button.text += "\nSELECTED"
 		item_button.custom_minimum_size = Vector2(0, 66)
 		item_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		item_button.add_theme_font_size_override("font_size", 15)
 		_apply_font(item_button)
-		item_button.pressed.connect(_on_backpack_item_pressed.bind(i))
+		item_button.gui_input.connect(_on_item_control_gui_input.bind("backpack", i))
 		backpack_grid.add_child(item_button)
 		backpack_buttons.append(item_button)
 	if backpack.is_empty():
@@ -542,3 +544,362 @@ func _refresh_display() -> void:
 		empty_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		empty_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		backpack_grid.add_child(empty_label)
+	_refresh_detail_panel()
+
+
+func _create_item_instance() -> String:
+	var instance_id := "item_instance_%d" % next_instance_id
+	next_instance_id += 1
+	item_instances[instance_id] = {"run_bonus_stats": {}, "added_item_types": []}
+	return instance_id
+
+
+func _ensure_item_instances() -> void:
+	while backpack_instance_ids.size() > backpack.size():
+		backpack_instance_ids.pop_back()
+	while backpack_instance_ids.size() < backpack.size():
+		backpack_instance_ids.append(_create_item_instance())
+	while siege_instance_ids.size() > siege.size():
+		siege_instance_ids.pop_back()
+	while siege_instance_ids.size() < siege.size():
+		siege_instance_ids.append("")
+	for i in range(siege.size()):
+		if siege[i] != "" and siege_instance_ids[i] == "":
+			siege_instance_ids[i] = _create_item_instance()
+		elif siege[i] == "":
+			siege_instance_ids[i] = ""
+
+
+func _process(delta: float) -> void:
+	if press_active and not drag_active:
+		press_elapsed += delta
+		if press_elapsed >= 1.0:
+			_start_item_drag()
+	if drag_active and is_instance_valid(drag_preview):
+		drag_preview.global_position = pointer_position + Vector2(14, 14)
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		pointer_position = event.position
+		if event.pressed:
+			if not _point_over_item_control(pointer_position) and not _point_over_detail_panel(pointer_position):
+				_close_detail_panel()
+		elif press_active:
+			_finish_item_press()
+	elif event is InputEventScreenDrag:
+		pointer_position = event.position
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		pointer_position = event.position
+		if event.pressed:
+			if not _point_over_item_control(pointer_position) and not _point_over_detail_panel(pointer_position):
+				_close_detail_panel()
+		elif press_active:
+			_finish_item_press()
+	elif event is InputEventMouseMotion:
+		pointer_position = event.position
+
+
+func _on_item_control_gui_input(event: InputEvent, kind: String, index: int) -> void:
+	var pressed := false
+	if event is InputEventScreenTouch:
+		pressed = event.pressed
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		pressed = event.pressed
+	if pressed:
+		_begin_item_press(kind, index)
+		accept_event()
+
+
+func _begin_item_press(kind: String, index: int) -> void:
+	var item_id := ""
+	var instance_id := ""
+	if kind == "siege":
+		if index < 0 or index >= siege.size(): return
+		item_id = siege[index]
+		instance_id = siege_instance_ids[index]
+	elif kind == "backpack":
+		if index < 0 or index >= backpack.size(): return
+		item_id = backpack[index]
+		instance_id = backpack_instance_ids[index]
+	if item_id == "":
+		_close_detail_panel()
+		return
+	press_active = true
+	press_elapsed = 0.0
+	press_source_kind = kind
+	press_source_index = index
+	press_source_item_id = item_id
+	press_source_instance_id = instance_id
+	drag_active = false
+
+
+func _start_item_drag() -> void:
+	if not press_active or press_source_item_id == "":
+		return
+	drag_active = true
+	_close_detail_panel()
+	drag_preview = Label.new()
+	drag_preview.text = _item_display_name(press_source_item_id).get_slice("\\n", 0)
+	drag_preview.add_theme_font_size_override("font_size", 16)
+	_apply_font(drag_preview)
+	drag_preview.z_index = 100
+	drag_preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(drag_preview)
+	drag_preview.global_position = pointer_position + Vector2(14, 14)
+
+
+func _finish_item_press() -> void:
+	if not press_active: return
+	if drag_active:
+		_perform_item_drop(pointer_position)
+	else:
+		_open_item_details(press_source_kind, press_source_index)
+	press_active = false
+	press_elapsed = 0.0
+	drag_active = false
+	press_source_kind = ""
+	press_source_index = -1
+	press_source_item_id = ""
+	press_source_instance_id = ""
+	if is_instance_valid(drag_preview):
+		drag_preview.queue_free()
+	drag_preview = null
+
+
+func _point_over_item_control(point: Vector2) -> bool:
+	for control in siege_buttons:
+		if control.get_global_rect().has_point(point): return true
+	for control in backpack_buttons:
+		if is_instance_valid(control) and control.get_global_rect().has_point(point): return true
+	return false
+
+
+func _point_over_detail_panel(point: Vector2) -> bool:
+	return detail_panel != null and detail_panel.visible and detail_panel.get_global_rect().has_point(point)
+
+
+func _find_item_drop_target(point: Vector2) -> Dictionary:
+	for i in range(siege_buttons.size()):
+		if siege_buttons[i].get_global_rect().has_point(point):
+			return {"kind": "siege", "index": i}
+	for i in range(backpack_buttons.size()):
+		if is_instance_valid(backpack_buttons[i]) and backpack_buttons[i].get_global_rect().has_point(point):
+			return {"kind": "backpack", "index": i}
+	if backpack_panel != null and backpack_panel.visible and backpack_panel.get_global_rect().has_point(point):
+		return {"kind": "backpack_area", "index": -1}
+	return {}
+
+
+func _perform_item_drop(point: Vector2) -> void:
+	var target := _find_item_drop_target(point)
+	if target.is_empty(): return
+	var is_consumable := bool(ItemCatalogue.get_item_by_id(press_source_item_id).get("is_consumable", false))
+	if is_consumable:
+		if target["kind"] == "backpack_area": return
+		var target_id := _get_item_at(str(target["kind"]), int(target["index"]))
+		if target_id == "" or bool(ItemCatalogue.get_item_by_id(target_id).get("is_consumable", false)):
+			status_label.text = "That is not a valid consumable target."
+			return
+		_show_consumable_confirmation(press_source_instance_id, _get_instance_at(str(target["kind"]), int(target["index"])))
+		return
+	_move_normal_item(str(target["kind"]), int(target["index"]))
+
+
+func _get_item_at(kind: String, index: int) -> String:
+	if kind == "siege" and index >= 0 and index < siege.size(): return siege[index]
+	if kind == "backpack" and index >= 0 and index < backpack.size(): return backpack[index]
+	return ""
+
+
+func _get_instance_at(kind: String, index: int) -> String:
+	if kind == "siege" and index >= 0 and index < siege_instance_ids.size(): return siege_instance_ids[index]
+	if kind == "backpack" and index >= 0 and index < backpack_instance_ids.size(): return backpack_instance_ids[index]
+	return ""
+
+
+func _move_normal_item(target_kind: String, target_index: int) -> void:
+	if press_source_kind == "backpack":
+		var source := press_source_index
+		if source < 0 or source >= backpack.size(): return
+		if target_kind == "siege":
+			var old_item := siege[target_index]
+			var old_instance := siege_instance_ids[target_index]
+			siege[target_index] = backpack[source]
+			siege_instance_ids[target_index] = backpack_instance_ids[source]
+			if old_item == "":
+				backpack.remove_at(source)
+				backpack_instance_ids.remove_at(source)
+			else:
+				backpack[source] = old_item
+				backpack_instance_ids[source] = old_instance
+		elif target_kind == "backpack" and target_index >= 0 and target_index < backpack.size():
+			var swap_item := backpack[target_index]
+			var swap_instance := backpack_instance_ids[target_index]
+			backpack[target_index] = backpack[source]
+			backpack_instance_ids[target_index] = backpack_instance_ids[source]
+			backpack[source] = swap_item
+			backpack_instance_ids[source] = swap_instance
+	elif press_source_kind == "siege":
+		var source := press_source_index
+		if source < 0 or source >= siege.size(): return
+		if target_kind == "siege":
+			var swap_item := siege[target_index]
+			var swap_instance := siege_instance_ids[target_index]
+			siege[target_index] = siege[source]
+			siege_instance_ids[target_index] = siege_instance_ids[source]
+			siege[source] = swap_item
+			siege_instance_ids[source] = swap_instance
+		elif target_kind == "backpack":
+			var swap_item := backpack[target_index]
+			var swap_instance := backpack_instance_ids[target_index]
+			backpack[target_index] = siege[source]
+			backpack_instance_ids[target_index] = siege_instance_ids[source]
+			siege[source] = swap_item
+			siege_instance_ids[source] = swap_instance
+		elif target_kind == "backpack_area":
+			backpack.append(siege[source])
+			backpack_instance_ids.append(siege_instance_ids[source])
+			siege[source] = ""
+			siege_instance_ids[source] = ""
+	status_label.text = "Item moved."
+	_save_state()
+	_refresh_display()
+
+
+func _show_consumable_confirmation(consumable_instance_id: String, target_instance_id: String) -> void:
+	var consumable_id := _find_item_id_by_instance(consumable_instance_id)
+	var target_id := _find_item_id_by_instance(target_instance_id)
+	if consumable_id == "" or target_id == "": return
+	var consumable: Dictionary = ItemCatalogue.get_item_by_id(consumable_id)
+	var ability: Dictionary = consumable.get("ability", {})
+	var target: Dictionary = ItemCatalogue.get_item_by_id(target_id)
+	var dialog := ConfirmationDialog.new()
+	dialog.title = "Use Consumable?"
+	dialog.dialog_text = "%s\\nEffect: %s\\n\\nAre you sure you want to use it on %s?" % [
+		str(consumable.get("name", consumable_id)), _consumable_effect_text(ability), str(target.get("name", target_id))
+	]
+	dialog.ok_button_text = "Yes"
+	dialog.cancel_button_text = "No"
+	dialog.confirmed.connect(_confirm_consumable_use.bind(consumable_instance_id, target_instance_id))
+	add_child(dialog)
+	dialog.popup_centered(Vector2i(520, 300))
+
+
+func _consumable_effect_text(ability: Dictionary) -> String:
+	var effects: Array[String] = []
+	for stat in ["damage", "burn", "bleed", "poison", "shock", "heal", "block", "crit", "lifesteal"]:
+		if ability.has(stat): effects.append("%s +%s" % [stat.capitalize(), str(ability[stat])])
+	return ", ".join(effects) if not effects.is_empty() else "No supported effect"
+
+
+func _confirm_consumable_use(consumable_instance_id: String, target_instance_id: String) -> void:
+	var consumable_id := _find_item_id_by_instance(consumable_instance_id)
+	var target_id := _find_item_id_by_instance(target_instance_id)
+	if consumable_id == "" or target_id == "": return
+	var consumable: Dictionary = ItemCatalogue.get_item_by_id(consumable_id)
+	var ability: Dictionary = consumable.get("ability", {})
+	if str(ability.get("effect_type", "")) != "consumable_add_stats":
+		status_label.text = "This consumable effect is not supported yet."
+		return
+	var target_data: Dictionary = item_instances.get(target_instance_id, {"run_bonus_stats": {}, "added_item_types": []})
+	var bonuses: Dictionary = target_data.get("run_bonus_stats", {})
+	var applied := false
+	for stat in ["damage", "burn", "bleed", "poison", "shock", "heal", "block", "crit", "lifesteal"]:
+		if ability.has(stat):
+			bonuses[stat] = float(bonuses.get(stat, 0.0)) + float(ability[stat])
+			applied = true
+	if not applied:
+		status_label.text = "No effect was applied; the consumable was kept."
+		return
+	target_data["run_bonus_stats"] = bonuses
+	item_instances[target_instance_id] = target_data
+	_remove_backpack_instance(consumable_instance_id)
+	status_label.text = str(consumable.get("name", consumable_id)) + " used successfully."
+	_save_state()
+	_refresh_display()
+
+
+func _remove_backpack_instance(instance_id: String) -> void:
+	for i in range(backpack_instance_ids.size()):
+		if backpack_instance_ids[i] == instance_id:
+			backpack_instance_ids.remove_at(i)
+			backpack.remove_at(i)
+			return
+
+
+func _find_item_id_by_instance(instance_id: String) -> String:
+	for i in range(backpack_instance_ids.size()):
+		if backpack_instance_ids[i] == instance_id: return backpack[i]
+	for i in range(siege_instance_ids.size()):
+		if siege_instance_ids[i] == instance_id: return siege[i]
+	return ""
+
+
+func _build_detail_panel() -> void:
+	detail_panel = Panel.new()
+	detail_panel.anchor_left = 0.54
+	detail_panel.anchor_top = 0.68
+	detail_panel.anchor_right = 0.985
+	detail_panel.anchor_bottom = 0.98
+	detail_panel.z_index = 30
+	detail_panel.visible = false
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.012, 0.025, 0.05, 0.98)
+	style.border_color = Color(0.45, 0.82, 1.0, 1.0)
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(10)
+	detail_panel.add_theme_stylebox_override("panel", style)
+	add_child(detail_panel)
+	detail_label = Label.new()
+	detail_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	detail_label.offset_left = 10
+	detail_label.offset_top = 8
+	detail_label.offset_right = -10
+	detail_label.offset_bottom = -8
+	detail_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	detail_label.add_theme_font_size_override("font_size", 14)
+	_apply_font(detail_label)
+	detail_panel.add_child(detail_label)
+
+
+func _open_item_details(kind: String, index: int) -> void:
+	var item_id := _get_item_at(kind, index)
+	var instance_id := _get_instance_at(kind, index)
+	if item_id == "" or instance_id == "":
+		_close_detail_panel()
+		return
+	detail_instance_id = instance_id
+	detail_panel.visible = true
+	_refresh_detail_panel()
+
+
+func _refresh_detail_panel() -> void:
+	if detail_panel == null or not detail_panel.visible or detail_instance_id == "": return
+	var item_id := _find_item_id_by_instance(detail_instance_id)
+	if item_id == "":
+		_close_detail_panel()
+		return
+	var definition: Dictionary = ItemCatalogue.get_item_by_id(item_id)
+	var instance: Dictionary = item_instances.get(detail_instance_id, {})
+	var stats: Dictionary = definition.get("stats", {}).duplicate(true)
+	var bonuses: Dictionary = instance.get("run_bonus_stats", {})
+	for stat in bonuses:
+		stats[stat] = float(stats.get(stat, 0.0)) + float(bonuses[stat])
+	var lines: Array[String] = [
+		str(definition.get("name", item_id)),
+		"Unit Tag: " + str(definition.get("unit_tag", "Unknown")),
+		"Item Type(s): " + ", ".join(definition.get("item_types", [])),
+		"Rarity: " + str(definition.get("rarity", "Unknown"))
+	]
+	var keys: Array = stats.keys()
+	keys.sort()
+	for stat in keys:
+		if float(stats[stat]) != 0.0: lines.append("%s: %s" % [str(stat).capitalize(), str(stats[stat])])
+	if not bonuses.is_empty(): lines.append("Run bonuses are included in the totals above.")
+	detail_label.text = "\\n".join(lines)
+
+
+func _close_detail_panel() -> void:
+	if detail_panel != null: detail_panel.visible = false
+	detail_instance_id = ""
