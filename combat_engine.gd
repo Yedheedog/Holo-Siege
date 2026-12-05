@@ -255,8 +255,13 @@ func _apply_activation_ability(own_index: int, enemy_index: int, slot_index: int
 			if slot_index % 3 < 2 and right_slot < 9:
 				var right_item: Dictionary = towers[own_index]["items"][right_slot]
 				if not right_item.is_empty() and int(right_item.get("max_charges", -1)) > 0:
-					right_item["charges"] = mini(int(right_item.get("max_charges", 0)), int(right_item.get("charges", 0)) + int(item["ability"].get("charge_restore", 1)))
+					var previous_charges := int(right_item.get("charges", 0))
+					right_item["charges"] = mini(int(right_item.get("max_charges", 0)), previous_charges + int(item["ability"].get("charge_restore", 1)))
 					right_item["active"] = int(right_item["charges"]) != 0
+					if previous_charges == 0 and int(right_item["charges"]) > 0:
+						right_item["next_activation_at"] = elapsed + maxf(1.0, _item_stat(right_item, "cooldown", 1.0))
+						right_item["pending_multicast"] = 0
+						right_item["shock_delay_total"] = 0.0
 					towers[own_index]["items"][right_slot] = right_item
 		"heal_if_side_magic":
 			if _side_has_type(own_index, slot_index, "Magic"):
