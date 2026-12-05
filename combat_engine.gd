@@ -36,8 +36,10 @@ func start_battle(player_item_ids: Array) -> void:
 
 	var player_ids: Array = []
 	for item_id in player_item_ids:
-		if str(item_id) != "" and not ItemCatalogue.get_item_by_id(str(item_id)).is_empty():
-			player_ids.append(str(item_id))
+		if str(item_id) != "":
+			var player_definition: Dictionary = ItemCatalogue.get_item_by_id(str(item_id))
+			if not player_definition.is_empty() and not bool(player_definition.get("is_consumable", false)):
+				player_ids.append(str(item_id))
 	while player_ids.size() < 9:
 		player_ids.append("")
 	if player_ids.size() > 9:
@@ -140,7 +142,9 @@ func _process_attack_events() -> void:
 	for slot_index in range(9):
 		for side in range(2):
 			var item: Dictionary = towers[side]["items"][slot_index]
-			if item.is_empty() or not bool(item.get("active", true)):
+			if item.is_empty():
+				continue
+			if int(item.get("pending_multicast", 0)) <= 0 and not bool(item.get("active", true)):
 				continue
 
 			if int(item.get("pending_multicast", 0)) > 0:
