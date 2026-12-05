@@ -598,7 +598,7 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		pointer_position = event.position
 		if event.pressed:
-			if not _point_over_item_control(pointer_position) and not _point_over_detail_panel(pointer_position):
+			if not _point_over_item_control(pointer_position):
 				_close_detail_panel()
 		elif press_active:
 			_finish_item_press()
