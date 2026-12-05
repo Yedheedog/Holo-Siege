@@ -17,6 +17,8 @@ var winner := ""
 var finish_reason := ""
 var towers: Array[Dictionary] = []
 var chain_resolutions_this_event := 0
+var chain_queue: Array[Dictionary] = []
+var resolving_chain := false
 const CHAIN_SAFETY_BUDGET := 10000
 
 
@@ -355,21 +357,28 @@ func _resolve_chain_targets(side: int, source_slot: int, source_item: Dictionary
 					if source_slot >= 3: target_slot = source_slot - 3
 				"below":
 					if source_slot < 6: target_slot = source_slot + 3
-		if target_slot >= 0 and target_slot < 9 and target_slot != source_slot and not targets.has(target_slot):
+		if target_slot >= 0 and target_slot < 9 and target_slot != source_slot:
 			targets.append(target_slot)
 	targets.sort()
 	for target_slot in targets:
-		if finished:
-			return
-		_resolve_chain_branch(side, source_slot, target_slot)
+		chain_queue.append({"side": side, "source_slot": source_slot, "target_slot": target_slot})
+	if resolving_chain:
+		return
+	resolving_chain = true
+	while not chain_queue.is_empty() and not finished:
+		if chain_resolutions_this_event >= CHAIN_SAFETY_BUDGET:
+			chain_queue.clear()
+			break
+		var next_branch: Dictionary = chain_queue.pop_front()
+		_resolve_chain_branch(int(next_branch["side"]), int(next_branch["source_slot"]), int(next_branch["target_slot"]))
+	resolving_chain = false
+	chain_queue.clear()
 
 
 func _resolve_chain_branch(side: int, source_slot: int, target_slot: int) -> void:
 	if finished or target_slot == source_slot:
 		return
 	chain_resolutions_this_event += 1
-	if chain_resolutions_this_event > CHAIN_SAFETY_BUDGET:
-		return
 	var target: Dictionary = towers[side]["items"][target_slot]
 	if target.is_empty() or not bool(target.get("active", true)):
 		return
@@ -382,11 +391,8 @@ func _resolve_chain_branch(side: int, source_slot: int, target_slot: int) -> voi
 	if not AbilityConditions.conditions_pass(ability, towers[side], target_slot):
 		return
 	target["trigger_count"] = int(target.get("trigger_count", 0)) + 1
-	towers[side]["items"][target_slot] = target
 	_apply_activation_ability(side, 1 - side, target_slot, target, str(ability.get("effect_type", "")))
 	towers[side]["items"][target_slot] = target
-	towers[side]["items"][target_slot] = target
-
 
 func _is_valid_adjacent(origin: int, target: int) -> bool:
 	if target < 0 or target >= 9:
