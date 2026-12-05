@@ -560,8 +560,8 @@ Current known pending items:
 - A successful sale immediately removes the item from either inventory location, frees its Siege slot if applicable, and adds the refund to Gold. Gold has no maximum limit.
 - Selling is available even while the shop is frozen. The Sell button exists only in the Shop Phase; it is not available during Battle Phase.
 - Permanent bonuses are stored on recipient item instances. Selling a donor does not remove bonuses already granted to recipients. Selling a recipient removes that item's own instance record and therefore its attached bonuses; bonuses do not transfer to another item.
-- Existing saves created before purchase-price tracking have no historical transaction price. On first load after this update, a legacy item without a recorded purchase price is assigned its current day-scaled catalogue price as a migration fallback. New purchases always record the exact amount paid.
-- This is a code implementation pass only. Godot parsing, touch interaction, confirmation behavior, save migration, Gold updates, and sale behavior still require in-engine testing.
+- Holo Siege has not been released and has no real legacy player purchases or released player saves to migrate. No purchase-price migration or fallback is needed for Version 1.0. Every purchase records the exact Gold paid on its item instance, and every sale refund is calculated from that recorded amount.
+- This is a code implementation pass only. Godot parsing, touch interaction, confirmation behavior, Gold updates and sale behavior still require in-engine testing.
 
 
 ## Shop Freeze and offer refresh correction (implementation pass, 2026-12-05)
