@@ -119,6 +119,10 @@ func _process_battle_return() -> void:
 	var income := 40 + (5 * player_level)
 	starting_gold += income
 	rerolls_this_shop = 0
+	# Keep the current offers for the next Shop Phase only while frozen.
+	# Unfreezing never changes offers; the player must manually reroll.
+	if not shop_frozen:
+		_generate_offers()
 	_save_state()
 
 
