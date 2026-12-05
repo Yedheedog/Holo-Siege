@@ -646,7 +646,7 @@ func _start_item_drag() -> void:
 	drag_active = true
 	_close_detail_panel()
 	drag_preview = Label.new()
-	drag_preview.text = _item_display_name(press_source_item_id).get_slice("\\n", 0)
+	drag_preview.text = _item_display_name(press_source_item_id).get_slice("\n", 0)
 	drag_preview.add_theme_font_size_override("font_size", 16)
 	_apply_font(drag_preview)
 	drag_preview.z_index = 100
@@ -784,7 +784,7 @@ func _show_consumable_confirmation(consumable_instance_id: String, target_instan
 	var target: Dictionary = ItemCatalogue.get_item_by_id(target_id)
 	var dialog := ConfirmationDialog.new()
 	dialog.title = "Use Consumable?"
-	dialog.dialog_text = "%s\\nEffect: %s\\n\\nAre you sure you want to use it on %s?" % [
+	dialog.dialog_text = "%s\nEffect: %s\n\nAre you sure you want to use it on %s?" % [
 		str(consumable.get("name", consumable_id)), _consumable_effect_text(ability), str(target.get("name", target_id))
 	]
 	dialog.ok_button_text = "Yes"
