@@ -40,20 +40,46 @@ static func _condition_matches(condition: Dictionary, tower: Dictionary, source_
 		var stat_name := str(condition["tower_stat"])
 		var stat_value := float(tower.get(stat_name, 0.0))
 		return _compare(stat_value, str(condition.get("operator", ">=")), float(condition.get("value", 0)))
+	if condition.has("hp_percent"):
+		var max_hp := maxf(1.0, float(tower.get("max_hp", 1.0)))
+		var hp_percent := float(tower.get("hp", 0.0)) / max_hp * 100.0
+		return _compare(hp_percent, str(condition.get("operator", ">=")), float(condition["hp_percent"]))
+	if condition.has("tower_ailment"):
+		var ailments: Dictionary = tower.get("ailments", {})
+		var ailment_value := float(ailments.get(str(condition["tower_ailment"]), 0))
+		return _compare(ailment_value, str(condition.get("operator", ">=")), float(condition.get("value", 0)))
 	for target_slot in positions:
 		if target_slot < 0 or target_slot >= 9:
 			continue
 		var item: Dictionary = tower["items"][target_slot]
 		if item.is_empty():
 			continue
-		if condition.has("item_type") and not item.get("item_types", []).has(str(condition["item_type"])):
+		var item_types: Array = item.get("item_types", [])
+		if condition.has("item_type") and not item_types.has(str(condition["item_type"])):
 			continue
+		var all_types: Array = condition.get("item_types_all", [])
+		var has_all_types := true
+		for required_type in all_types:
+			if not item_types.has(str(required_type)):
+				has_all_types = false
+				break
+		if not has_all_types:
+			continue
+		var any_types: Array = condition.get("item_types_any", [])
+		if not any_types.is_empty():
+			var has_any_type := false
+			for possible_type in any_types:
+				if item_types.has(str(possible_type)):
+					has_any_type = true
+					break
+			if not has_any_type:
+				continue
 		if condition.has("unit_tag") and str(item.get("unit_tag", "")) != str(condition["unit_tag"]):
 			continue
 		if condition.has("stat"):
 			var stats: Dictionary = item.get("stats", {})
 			var bonuses: Dictionary = item.get("bonus_stats", {})
-			var stat_value := float(stats.get(str(condition["stat"]), 0.0)) + float(bonuses.get(str(condition["stat"]), 0.0))
+			var stat_value := float(stats.get(str(condition["stat"]), 0.0)) + float(bonuses.get(str(condition["stat"]), 0.0)) + float(item.get("run_bonus_stats", {}).get(str(condition["stat"]), 0.0))
 			if not _compare(stat_value, str(condition.get("operator", ">=")), float(condition.get("value", 0))):
 				continue
 		if condition.has("charges_state"):
@@ -89,13 +115,13 @@ static func _resolve_positions(position: String, source_slot: int) -> Array[int]
 	match position:
 		"self":
 			result.append(source_slot)
-		"left":
+		"left", "immediately_left":
 			if source_slot % 3 > 0: result.append(source_slot - 1)
-		"right":
+		"right", "immediately_right":
 			if source_slot % 3 < 2: result.append(source_slot + 1)
-		"above":
+		"above", "immediately_above":
 			if source_slot >= 3: result.append(source_slot - 3)
-		"below":
+		"below", "immediately_below":
 			if source_slot < 6: result.append(source_slot + 3)
 		"adjacent":
 			if source_slot >= 3: result.append(source_slot - 3)
