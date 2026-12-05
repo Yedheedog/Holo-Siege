@@ -219,6 +219,187 @@ static func get_all_items() -> Array[Dictionary]:
 				"duration": "current_battle"
 			}
 		}
+
+		{
+			"id": "onion_maid_anchor_aqua_001",
+			"name": "Onion Maid Anchor (Aqua)",
+			"unit_tag": "JP: Gen 2",
+			"rarity": "Common",
+			"item_types": ["Gear"],
+			"cost": 26,
+			"stats": {"damage": 6, "cooldown": 3.2, "block": 4},
+			"ability": {"effect_type": "on_trigger_gain_block", "trigger": "on_activate", "block_bonus": 2}
+		},
+		{
+			"id": "garlic_spellbook_shion_001",
+			"name": "Garlic Spellbook (Shion)",
+			"unit_tag": "JP: Gen 2",
+			"rarity": "Common",
+			"item_types": ["Magic"],
+			"cost": 24,
+			"stats": {"damage": 4, "cooldown": 3.5, "charges": 2, "poison": 2},
+			"ability": {"effect_type": "left_magic_enemy_poison", "trigger": "on_activate", "conditions": [{"target": "immediately_left", "item_type": "Magic"}], "logic": "AND", "enemy_poison": 3}
+		},
+		{
+			"id": "oni_twin_blades_ayame_001",
+			"name": "Oni Twin Blades (Ayame)",
+			"unit_tag": "JP: Gen 2",
+			"rarity": "Common",
+			"item_types": ["Weapon"],
+			"cost": 30,
+			"stats": {"damage": 5, "cooldown": 2.8, "crit": 10, "burn": 2},
+			"ability": {"effect_type": "bleed_on_crit", "trigger": "on_crit", "bleed": 3}
+		},
+		{
+			"id": "nurses_choco_syrup_choco_001",
+			"name": "Nurse's Choco Syrup (Choco)",
+			"unit_tag": "JP: Gen 2",
+			"rarity": "Common",
+			"item_types": ["Food"],
+			"cost": 22,
+			"stats": {"cooldown": 3.6, "multicast": 1, "heal": 6},
+			"ability": {"effect_type": "heal_per_enemy_poison", "trigger": "on_activate", "heal_per_stack": 2, "maximum_heal": 6}
+		},
+		{
+			"id": "subatomo_duck_whistle_subaru_001",
+			"name": "Subatomo Duck Whistle (Subaru)",
+			"unit_tag": "JP: Gen 2",
+			"rarity": "Common",
+			"item_types": ["Mascot"],
+			"cost": 25,
+			"stats": {"damage": 5, "cooldown": 3.0, "charges": 2, "shock": 2},
+			"ability": {"effect_type": "restore_right_charge", "trigger": "on_activate", "target_position": "immediately_right", "charge_restore": 1}
+		},
+		{
+			"id": "fubuzila_fubuki_001",
+			"name": "Fubuzila (Fubuki)",
+			"unit_tag": "JP: GAMERS",
+			"rarity": "Common",
+			"item_types": ["Mascot"],
+			"cost": 24,
+			"stats": {"cooldown": 3.0, "burn": 10},
+			"ability": {}
+		},
+		{
+			"id": "miofa_tarot_mio_001",
+			"name": "Miofa Tarot (Mio)",
+			"unit_tag": "JP: GAMERS",
+			"rarity": "Common",
+			"item_types": ["Magic"],
+			"cost": 26,
+			"stats": {"cooldown": 3.5, "block": 3, "heal": 2},
+			"ability": {"effect_type": "heal_if_side_magic", "trigger": "on_activate", "positions": ["left", "right"], "item_type": "Magic", "heal": 2}
+		},
+		{
+			"id": "nousagi_carrot_launcher_pekora_001",
+			"name": "Nousagi Carrot Launcher (Pekora)",
+			"unit_tag": "JP: Gen 3",
+			"rarity": "Common",
+			"item_types": ["Weapon"],
+			"cost": 28,
+			"stats": {"damage": 8, "cooldown": 3.2, "crit": 10},
+			"ability": {"effect_type": "bottom_mascot_multicast", "trigger": "on_activate", "position": "bottom", "item_type": "Mascot", "multicast_bonus": 1, "duration": "current_battle"}
+		},
+		{
+			"id": "elven_flare_bow_flare_001",
+			"name": "Elven Flare Bow (Flare)",
+			"unit_tag": "JP: Gen 3",
+			"rarity": "Common",
+			"item_types": ["Weapon"],
+			"cost": 26,
+			"stats": {"damage": 11, "cooldown": 2.0, "multicast": 1},
+			"ability": {}
+		},
+		{
+			"id": "mace_of_gyudon_noel_001",
+			"name": "Mace of Gyudon (Noel)",
+			"unit_tag": "JP: Gen 3",
+			"rarity": "Common",
+			"item_types": ["Weapon"],
+			"cost": 27,
+			"stats": {"damage": 7, "cooldown": 3.5},
+			"ability": {"effect_type": "on_trigger_gain_block", "trigger": "on_activate", "block_bonus": 1}
+		},
+		{
+			"id": "ahoy_pirate_compass_marine_001",
+			"name": "Ahoy! Pirate Compass (Marine)",
+			"unit_tag": "JP: Gen 3",
+			"rarity": "Common",
+			"item_types": ["Gear"],
+			"cost": 35,
+			"stats": {"cooldown": 3.4, "charges": 3},
+			"ability": {"effect_type": "gain_gold", "trigger": "on_activate", "gold": 3}
+		},
+		{
+			"id": "necrobook_rushia_001",
+			"name": "Necrobook (Rushia)",
+			"unit_tag": "JP: Gen 3",
+			"rarity": "Common",
+			"item_types": ["Magic"],
+			"cost": 28,
+			"stats": {"cooldown": 3.2, "multicast": 2, "heal": 4},
+			"ability": {"effect_type": "heal_if_side_magic", "trigger": "on_activate", "positions": ["left", "right"], "item_type": "Magic", "heal": 2}
+		},
+		{
+			"id": "watames_acoustic_guitar_watame_001",
+			"name": "Watame's Acoustic Guitar (Watame)",
+			"unit_tag": "JP: Gen 4",
+			"rarity": "Common",
+			"item_types": ["Weapon"],
+			"cost": 28,
+			"stats": {"cooldown": 3.0, "heal": 4},
+			"ability": {"effect_type": "shield_if_side_weapon", "trigger": "on_activate", "positions": ["left", "right"], "item_type": "Weapon", "block": 1}
+		},
+		{
+			"id": "towas_bibi_crown_towa_001",
+			"name": "Towa's Bibi Crown (Towa)",
+			"unit_tag": "JP: Gen 4",
+			"rarity": "Common",
+			"item_types": ["Gear"],
+			"cost": 29,
+			"stats": {"damage": 6, "cooldown": 3.2, "burn": 2},
+			"ability": {"effect_type": "burn_per_adjacent_tag", "trigger": "on_activate", "positions": ["left", "right"], "unit_tag": "JP: Gen 4", "burn_per_matching_item": 1}
+		},
+		{
+			"id": "lunas_candy_wand_luna_001",
+			"name": "Luna's Candy Wand (Luna)",
+			"unit_tag": "JP: Gen 4",
+			"rarity": "Common",
+			"item_types": ["Magic"],
+			"cost": 27,
+			"stats": {"cooldown": 3.4, "heal": 5},
+			"ability": {"effect_type": "reduce_own_remaining_cooldown", "trigger": "on_activate", "cooldown_reduction": 0.3}
+		},
+		{
+			"id": "kanatas_gorilla_grip_kanata_001",
+			"name": "Kanata's Gorilla Grip (Kanata)",
+			"unit_tag": "JP: Gen 4",
+			"rarity": "Common",
+			"item_types": ["Weapon"],
+			"cost": 30,
+			"stats": {"cooldown": 8.0, "crit": 15},
+			"ability": {"effect_type": "buff_left_item_damage", "trigger": "on_activate", "position": "left", "damage_bonus": 10, "duration": "current_battle"}
+		},
+		{
+			"id": "asacoco_injections_consumable_001",
+			"name": "Asacoco Injections (Coco)",
+			"unit_tag": "JP: Gen 4",
+			"rarity": "Common",
+			"item_types": ["Consumable"],
+			"cost": 32,
+			"is_consumable": true,
+			"ability": {"effect_type": "consumable_add_stats", "burn": 3, "bleed": 3, "duration": "run"}
+		},
+		{
+			"id": "ebifrion_consumable_001",
+			"name": "Ebifrion",
+			"unit_tag": "JP: Gen 1",
+			"rarity": "Common",
+			"item_types": ["Consumable"],
+			"cost": 24,
+			"is_consumable": true,
+			"ability": {"effect_type": "consumable_add_stats", "heal": 6, "duration": "run"}
+		}
 	]
 
 
