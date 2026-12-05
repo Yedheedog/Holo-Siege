@@ -835,6 +835,7 @@ func _remove_backpack_instance(instance_id: String) -> void:
 		if backpack_instance_ids[i] == instance_id:
 			backpack_instance_ids.remove_at(i)
 			backpack.remove_at(i)
+			item_instances.erase(instance_id)
 			return
 
 
