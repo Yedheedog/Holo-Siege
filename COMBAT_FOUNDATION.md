@@ -2,7 +2,7 @@
 
 **Status:** First combat-engine implementation committed; runtime testing pending  
 **Engine:** Godot 4  
-**Last consolidated:** 2026-12-04
+**Last consolidated:** 2026-12-05
 
 This document records combat and item rules explicitly confirmed during design discussions. It is the reference for future implementation. It does not mean these systems have already been coded or tested.
 
@@ -300,6 +300,43 @@ Special effects may target:
 - At Battle Start.
 - At Battle End.
 
+### Ability condition system (confirmed 2026-12-05)
+
+- Ability conditions are data-driven and reusable; do not hardcode each positional/tag/type check as a one-off item mechanic.
+- Conditions support Unit Tag, Item Type, position, item stats, tower HP/Maximum HP/HP percentage, Block, tower ailment stacks, item active state/remaining Charges, item buffs/statuses, permanent-versus-temporary buff state, trigger counts, empty Siege slots, and whole-board counts.
+- Rarity is not an ability condition; it is used by Shop Phase appearance rates only.
+- Item Type conditions inspect the item's complete current Item Type set. A Type added by a Type Potion is treated exactly like an original Type.
+- An item may have any combination of Item Types. AND conditions may require multiple Types on the same item. OR conditions succeed when any listed condition succeeds. NOT conditions invert the specified condition.
+- AND requires every condition; OR requires at least one. Combined expressions must preserve explicit grouping rather than relying on ambiguous operator precedence.
+- Positional checks follow each ability's exact wording. "To the left" checks only the immediately-left slot; "to the right" checks only the immediately-right slot; above/below check only that slot. "Adjacent" checks the four orthogonal slots (up, down, left, right), never diagonals. Other wording such as "to the side" is interpreted per that ability's explicit wording, not by a universal default.
+- A specifically named single slot is checked once. If the ability says "adjacent" and applies an effect per matching item, each matching occupied orthogonal slot counts independently. Empty required slots fail their condition; never search for the nearest occupied item.
+- Whole-board counts inspect only the owning player's own 3×3 Siege, not the enemy Siege. Conditions can count empty slots, items with a specified Item Type, and items with a specified Unit Tag.
+- Conditions can inspect current item stats and tower state. Trigger counters are supported. Crit-count, ailment-infliction-count, consumable-use-count, and number-of-Types conditions are not supported.
+- Conditions can check whether another item has Charges remaining or has run out, and can inspect its current statuses/buffs, distinguishing permanent from temporary buffs.
+- Board-dependent effects recalculate during Shop Phase before Battle Phase. Once Battle Phase starts, the calculated values remain fixed until the next Shop Phase.
+- Consumables are one-use Shop Phase items dragged and dropped onto a target item. They may target any item unless their own description restricts the target. Each use is permanently spent; selling the target never refunds a consumable.
+- Consumable effects last for the entire run, move with the target item instance, and disappear if that item is sold. Multiple consumables may be applied to one item without a limit; identical numeric effects stack additively without a cap or diminishing returns unless an item's own rule says otherwise.
+- Type Potions are separate one-Type consumables, usable only in Shop Phase. An item may gain every different Item Type. A Type already present is not added again and the potion is not consumed. Added Types count as original Types for all ability conditions.
+- Type Potion additions and other consumable bonuses belong to the item instance, never the Siege slot. Moving the item preserves them; selling it removes them permanently.
+
+### Ability chains and event propagation (confirmed 2026-12-05)
+
+- An ability may immediately trigger another friendly item ability during Battle Phase, ignoring that item's normal cooldown.
+- Chain activation resolves the target's ability only. It does not perform a normal attack, start/change its normal cooldown, consume a Charge, or activate Multicast.
+- An item with 0 remaining Charges cannot be chain-activated. An item with unlimited Charges is eligible.
+- Chain-triggered abilities are restricted to their owner's Siege. They cannot trigger Battle Start or Battle End abilities.
+- An item instance cannot directly chain-trigger itself. This restriction is by item instance, not item name; duplicate copies are independent.
+- A chain may revisit earlier item instances and may repeat indefinitely as an intentional combo mechanic. Different branches are independent. If one branch cannot continue, other branches continue.
+- One source may trigger multiple target abilities. Targets resolve in Siege slot order. If multiple branches trigger the same target, it activates once for each branch; do not deduplicate.
+- If a tower is defeated, all chain branches stop and all unresolved queued abilities are cancelled.
+- If one branch's target ability conditions fail, only that branch ends; other branches continue.
+- Chained abilities resolve immediately before the next normal item activation.
+- Chain-triggered abilities may apply normal effects, including damage, healing, Block, ailments, buffs, cooldown reduction, Gold, and Maximum HP changes.
+- Chain-triggered damage contributes to Lifesteal but does not emit a further damage event and cannot trigger abilities listening for damage dealt/HP loss. Poison, Burn, and Bleed ticks also do not emit HP-loss trigger events.
+- Chain-triggered healing, Block gain, ailment application, stat increases, direct cooldown changes, Gold gain, Maximum HP changes, and HP-loss events from eligible non-ailment sources may trigger abilities listening for those event types.
+- Charge restoration does not emit a Charge-gain trigger event. Shock's launch delay does not emit a cooldown-change event.
+- Normal attacks and ordinary in-battle triggers remain governed by their existing combat rules; the event exclusions above specifically define chain propagation.
+
 ### Buff duration and stacking
 - Buffs are temporary by default and last only for the current battle.
 - If an ability explicitly says **Permanent**, its bonus lasts until the run ends.
@@ -438,7 +475,7 @@ Special effects may target:
 - Hachama, Oyaku, Korone, Mel, and Aki belong to JP: Gen 1.
 - Their prototype definitions are currently stored in `item_catalogue.gd` with permanent IDs, costs, base stats, and structured ability metadata. The unused generated 85-item placeholder catalogue and unused shop placeholder-name list have been removed.
 - The first shop pool therefore contains only these real Mascot definitions, filtered by the player's selected Unit Tags. Other Unit Tag item pools will be added later.
-- The structured ability metadata records the agreed rules, but the combat engine is still a placeholder; the abilities are not yet executing in battle.
+- The original 10 Mascot items have first-pass implementations in `combat_engine.gd`; the reusable condition/chain system and expanded item set are being added in the 2026-12-05 combat update. Runtime verification remains pending.
 - The future Supabase JSON content pipeline remains planned and is not implemented by this prototype catalogue change.
 
 ### Supabase Storage and access
@@ -490,8 +527,8 @@ Current known pending items:
 
 - Added `combat_engine.gd` as a separate simulation layer.
 - Replaced the battle placeholder with a live battle screen showing both 3×3 boards, HP, Block, ailment stacks, and the battle timer.
-- The enemy board is generated at battle start by randomly selecting from all 10 current Mascot catalogue entries, independent of the player's selected Unit Tags. Repeated items are allowed; all nine enemy slots are filled.
+- The enemy board is generated at battle start by randomly selecting from the current combat-item catalogue, independent of the player's selected Unit Tags. Consumables are excluded. Repeated items are allowed; all nine enemy slots are filled.
 - The player's current Siege slot IDs are read from the shop state and preserved.
-- Implemented the first pass of normal battle timing, item cooldowns, Multicast sequencing, damage, independent Crit rolls, ailment application and global ticks, Block, Healing, Lifesteal, and the ten Mascot item abilities.
-- The 60-second timer transitions to an overtime clock. The confirmed overtime rules are: damage uses each tower's current HP as its percentage base; either tower reaching 0 HP ends overtime immediately; if both reach 0 on the same tick, the player wins. Overtime damage is not yet enabled in the engine implementation and still needs to be implemented and tested.
+- Implemented the first pass of normal battle timing, item cooldowns, Multicast sequencing, damage, independent Crit rolls, ailment application and global ticks, Block, Healing, Lifesteal, and the original ten Mascot item abilities.
+- The 60-second timer transitions to an overtime clock. The confirmed overtime rules are documented above. The implementation status must be verified against the current engine before treating overtime as complete.
 - The normal battle engine and Mascot effects are an initial implementation only. They have not been parsed, run, or tested in Godot yet. Further balancing, edge-case handling, visual polish, and verification remain required.
