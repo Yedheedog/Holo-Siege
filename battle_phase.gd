@@ -19,7 +19,9 @@ var refresh_accumulator := 0.0
 func _ready() -> void:
 	var root := get_tree().root
 	var player_board: Array = root.get_meta("holo_siege_board", ["", "", "", "", "", "", "", "", ""])
-	engine.start_battle(player_board)
+	var player_instance_ids: Array = root.get_meta("holo_siege_board_instance_ids", ["", "", "", "", "", "", "", "", ""])
+	var item_instance_data: Dictionary = root.get_meta("holo_siege_item_instances", {})
+	engine.start_battle(player_board, player_instance_ids, item_instance_data)
 	_build_screen()
 	_refresh_screen()
 
