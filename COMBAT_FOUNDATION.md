@@ -523,12 +523,13 @@ Current known pending items:
 
 ---
 
-## 16. First combat-engine implementation (2026-12-04)
+## 16. Combat engine and expanded catalogue implementation (2026-12-05)
 
-- Added `combat_engine.gd` as a separate simulation layer.
-- Replaced the battle placeholder with a live battle screen showing both 3×3 boards, HP, Block, ailment stacks, and the battle timer.
-- The enemy board is generated at battle start by randomly selecting from the current combat-item catalogue, independent of the player's selected Unit Tags. Consumables are excluded. Repeated items are allowed; all nine enemy slots are filled.
-- The player's current Siege slot IDs are read from the shop state and preserved.
-- Implemented the first pass of normal battle timing, item cooldowns, Multicast sequencing, damage, independent Crit rolls, ailment application and global ticks, Block, Healing, Lifesteal, and the original ten Mascot item abilities.
-- The 60-second timer transitions to an overtime clock. The confirmed overtime rules are documented above. The implementation status must be verified against the current engine before treating overtime as complete.
-- The normal battle engine and Mascot effects are an initial implementation only. They have not been parsed, run, or tested in Godot yet. Further balancing, edge-case handling, visual polish, and verification remain required.
+- The original ten Mascot entries remain in the catalogue.
+- Added the supplied JP Gen2, JP GAMERS, JP Gen3, and JP Gen4 items, including the two consumable definitions Asacoco Injections and Ebifrion. New item IDs are permanent snake_case IDs; all new entries are Common, matching the supplied first set.
+- Added first-pass combat implementations for the new non-consumable item effects: Aqua's Block gain, Shion's left-Magic condition and enemy Poison, Ayame's Crit-triggered Bleed, Choco's Poison-scaled healing, Subaru's right-side Charge restoration, Mio/Rushia's side-Magic healing, Pekora's bottom-Mascot Multicast buff, Noel's Block, Marine's battle Gold tracking, Watame's side-Weapon Block, Towa's adjacent JP Gen4 Burn count, Luna's cooldown reduction, and Kanata's left-item Damage buff. Items with no supplied special ability retain an empty ability definition.
+- Consumable definitions are present in the catalogue and excluded from random enemy battle lineups. Shop-phase drag/drop application, item-instance save data, and Type Potion catalogue/UI behavior are not yet implemented.
+- Added ability_condition_system.gd as a reusable first-pass evaluator for positional checks, Unit Tags, Item Types (including multiple Types on one item), stat comparisons, tower HP/HP percentage/ailments, Charges, active state, buffs, trigger counts, empty slots, and own-board Type/Tag counts. Its schema and edge cases still need expansion and Godot validation.
+- Added first-pass chain-target resolution in combat_engine.gd: explicit chain targets resolve by Siege slot order; chain activations run the target ability without a normal attack, cooldown start, Charge spend, or Multicast; zero-Charge items are ineligible; Battle Start/End abilities are excluded; self-targeting is blocked; branches are not deduplicated; tower defeat cancels further processing. A high emergency execution budget prevents accidental runaway loops; this is a software safety circuit, not an intended gameplay chain cap.
+- The full event-propagation matrix (healing, Block, ailments, stat changes, cooldown, Gold, Maximum HP, and excluded damage/Charge/Shock events) is documented as the target behavior but is not yet fully wired into engine events.
+- The 60-second timer and overtime logic remain first-pass implementation only. The engine, new items, condition evaluator, and chain behavior have not been parsed, run, or tested in Godot. Runtime testing, balancing, event propagation, consumable application, item-instance persistence, and edge-case verification remain required.
