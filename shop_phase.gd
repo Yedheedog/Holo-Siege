@@ -75,6 +75,8 @@ func _process_battle_return() -> void:
 		return
 	root.set_meta("holo_siege_battle_return_pending", false)
 	var last_winner := str(root.get_meta("holo_siege_last_battle_winner", ""))
+	starting_gold += int(root.get_meta("holo_siege_battle_gold_gained", 0))
+	root.set_meta("holo_siege_battle_gold_gained", 0)
 	if last_winner == "PLAYER":
 		current_xp += 15
 	elif last_winner == "ENEMY":
