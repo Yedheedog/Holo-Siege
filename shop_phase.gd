@@ -800,7 +800,7 @@ func _consumable_effect_text(ability: Dictionary) -> String:
 	var effects: Array[String] = []
 	for stat in ["damage", "burn", "bleed", "poison", "shock", "heal", "block", "crit", "lifesteal"]:
 		if ability.has(stat): effects.append("%s +%s" % [stat.capitalize(), str(ability[stat])])
-	return ", ".join(effects) if not effects.is_empty() else "No supported effect"
+	return _join_text(effects, ", ") if not effects.is_empty() else "No supported effect"
 
 
 func _confirm_consumable_use(consumable_instance_id: String, target_instance_id: String) -> void:
@@ -899,7 +899,7 @@ func _refresh_detail_panel() -> void:
 	var lines: Array[String] = [
 		str(definition.get("name", item_id)),
 		"Unit Tag: " + str(definition.get("unit_tag", "Unknown")),
-		"Item Type(s): " + ", ".join(definition.get("item_types", [])),
+		"Item Type(s): " + _join_text(definition.get("item_types", []), ", "),
 		"Rarity: " + str(definition.get("rarity", "Unknown"))
 	]
 	var keys: Array = stats.keys()
@@ -913,3 +913,12 @@ func _refresh_detail_panel() -> void:
 func _close_detail_panel() -> void:
 	if detail_panel != null: detail_panel.visible = false
 	detail_instance_id = ""
+
+
+func _join_text(values: Array, delimiter: String) -> String:
+	var result := ""
+	for value in values:
+		if result != "":
+			result += delimiter
+		result += str(value)
+	return result
