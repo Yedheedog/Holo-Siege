@@ -28,6 +28,7 @@ var drag_active := false
 var drag_preview: Label
 var detail_panel: Panel
 var detail_label: Label
+var sell_button: Button
 var detail_instance_id := ""
 
 var offer_buttons: Array[Button] = []
@@ -478,7 +479,7 @@ func _on_offer_pressed(index: int) -> void:
 		return
 	starting_gold -= price
 	backpack.append(item_id)
-	backpack_instance_ids.append(_create_item_instance())
+	backpack_instance_ids.append(_create_item_instance(price))
 	offers[index] = ""
 	status_label.text = "Purchased %s for %d gold." % [
 		_item_display_name(item_id).get_slice("\n", 0), price
@@ -564,33 +565,52 @@ func _refresh_display() -> void:
 	_refresh_detail_panel()
 
 
-func _create_item_instance() -> String:
+func _create_item_instance(purchase_price: int = -1) -> String:
 	var instance_id := "item_instance_%d" % next_instance_id
 	next_instance_id += 1
-	item_instances[instance_id] = {"run_bonus_stats": {}, "added_item_types": []}
+	item_instances[instance_id] = {
+		"run_bonus_stats": {},
+		"added_item_types": [],
+		"purchase_price": purchase_price
+	}
 	return instance_id
+
+
+func _ensure_item_instance_record(instance_id: String, item_id: String) -> void:
+	if not item_instances.has(instance_id):
+		item_instances[instance_id] = {"run_bonus_stats": {}, "added_item_types": []}
+	var instance: Dictionary = item_instances[instance_id]
+	if not instance.has("run_bonus_stats"):
+		instance["run_bonus_stats"] = {}
+	if not instance.has("added_item_types"):
+		instance["added_item_types"] = []
+	# Existing pre-selling saves have no recorded transaction price.
+	# Give those legacy items their current catalogue price as a migration fallback.
+	if not instance.has("purchase_price"):
+		instance["purchase_price"] = _item_current_price(item_id)
+	item_instances[instance_id] = instance
 
 
 func _ensure_item_instances() -> void:
 	while backpack_instance_ids.size() > backpack.size():
 		backpack_instance_ids.pop_back()
 	while backpack_instance_ids.size() < backpack.size():
-		backpack_instance_ids.append(_create_item_instance())
+		var backpack_index := backpack_instance_ids.size()
+		backpack_instance_ids.append(_create_item_instance(_item_current_price(backpack[backpack_index])))
 	while siege_instance_ids.size() > siege.size():
 		siege_instance_ids.pop_back()
 	while siege_instance_ids.size() < siege.size():
 		siege_instance_ids.append("")
 	for i in range(siege.size()):
 		if siege[i] != "" and siege_instance_ids[i] == "":
-			siege_instance_ids[i] = _create_item_instance()
+			siege_instance_ids[i] = _create_item_instance(_item_current_price(siege[i]))
 		elif siege[i] == "":
 			siege_instance_ids[i] = ""
-	for instance_id in backpack_instance_ids:
-		if not item_instances.has(instance_id):
-			item_instances[instance_id] = {"run_bonus_stats": {}, "added_item_types": []}
-	for instance_id in siege_instance_ids:
-		if instance_id != "" and not item_instances.has(instance_id):
-			item_instances[instance_id] = {"run_bonus_stats": {}, "added_item_types": []}
+	for i in range(backpack_instance_ids.size()):
+		_ensure_item_instance_record(backpack_instance_ids[i], backpack[i])
+	for i in range(siege_instance_ids.size()):
+		if siege_instance_ids[i] != "":
+			_ensure_item_instance_record(siege_instance_ids[i], siege[i])
 
 
 func _process(delta: float) -> void:
@@ -606,7 +626,7 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		pointer_position = event.position
 		if event.pressed:
-			if not _point_over_item_control(pointer_position):
+			if not _point_over_item_control(pointer_position) and not _point_over_detail_panel(pointer_position):
 				_close_detail_panel()
 		elif press_active:
 			_finish_item_press()
@@ -615,7 +635,7 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		pointer_position = event.position
 		if event.pressed:
-			if not _point_over_item_control(pointer_position):
+			if not _point_over_item_control(pointer_position) and not _point_over_detail_panel(pointer_position):
 				_close_detail_panel()
 		elif press_active:
 			_finish_item_press()
@@ -871,7 +891,7 @@ func _build_detail_panel() -> void:
 	detail_panel.anchor_right = 0.985
 	detail_panel.anchor_bottom = 0.98
 	detail_panel.z_index = 30
-	detail_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	detail_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	detail_panel.visible = false
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0.012, 0.025, 0.05, 0.98)
@@ -880,17 +900,29 @@ func _build_detail_panel() -> void:
 	style.set_corner_radius_all(10)
 	detail_panel.add_theme_stylebox_override("panel", style)
 	add_child(detail_panel)
+	var detail_layout := VBoxContainer.new()
+	detail_layout.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	detail_layout.offset_left = 10
+	detail_layout.offset_top = 8
+	detail_layout.offset_right = -10
+	detail_layout.offset_bottom = -8
+	detail_layout.add_theme_constant_override("separation", 6)
+	detail_panel.add_child(detail_layout)
+
 	detail_label = Label.new()
-	detail_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	detail_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	detail_label.offset_left = 10
-	detail_label.offset_top = 8
-	detail_label.offset_right = -10
-	detail_label.offset_bottom = -8
+	detail_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	detail_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	detail_label.add_theme_font_size_override("font_size", 14)
 	_apply_font(detail_label)
-	detail_panel.add_child(detail_label)
+	detail_layout.add_child(detail_label)
+
+	sell_button = Button.new()
+	sell_button.text = "SELL"
+	sell_button.custom_minimum_size.y = 38
+	sell_button.add_theme_font_size_override("font_size", 15)
+	_apply_font(sell_button)
+	sell_button.pressed.connect(_show_sell_confirmation)
+	detail_layout.add_child(sell_button)
 
 
 func _open_item_details(kind: String, index: int) -> void:
@@ -928,6 +960,66 @@ func _refresh_detail_panel() -> void:
 		if float(stats[stat]) != 0.0: lines.append("%s: %s" % [str(stat).capitalize(), str(stats[stat])])
 	if not bonuses.is_empty(): lines.append("Run bonuses are included in the totals above.")
 	detail_label.text = _join_text(lines, "\n")
+	if sell_button != null:
+		var purchase_price := int(instance.get("purchase_price", _item_current_price(item_id)))
+		var refund := int(ceil(float(purchase_price) * 0.60))
+		sell_button.text = "SELL FOR %d GOLD" % refund
+		sell_button.visible = true
+
+
+func _show_sell_confirmation() -> void:
+	if detail_instance_id == "":
+		return
+	var item_id := _find_item_id_by_instance(detail_instance_id)
+	if item_id == "":
+		_close_detail_panel()
+		return
+	var instance: Dictionary = item_instances.get(detail_instance_id, {})
+	var purchase_price := int(instance.get("purchase_price", _item_current_price(item_id)))
+	var refund := int(ceil(float(purchase_price) * 0.60))
+	var definition: Dictionary = ItemCatalogue.get_item_by_id(item_id)
+	var dialog := ConfirmationDialog.new()
+	dialog.title = "Sell Item?"
+	dialog.dialog_text = "Sell %s for %d Gold?" % [str(definition.get("name", item_id)), refund]
+	dialog.ok_button_text = "Yes"
+	dialog.cancel_button_text = "No"
+	dialog.confirmed.connect(_sell_item_instance.bind(detail_instance_id))
+	dialog.confirmed.connect(dialog.queue_free)
+	dialog.canceled.connect(dialog.queue_free)
+	add_child(dialog)
+	dialog.popup_centered(Vector2i(440, 220))
+
+
+func _sell_item_instance(instance_id: String) -> void:
+	var item_id := _find_item_id_by_instance(instance_id)
+	if item_id == "":
+		return
+	var instance: Dictionary = item_instances.get(instance_id, {})
+	var purchase_price := int(instance.get("purchase_price", _item_current_price(item_id)))
+	var refund := int(ceil(float(purchase_price) * 0.60))
+	var definition: Dictionary = ItemCatalogue.get_item_by_id(item_id)
+	var item_name := str(definition.get("name", item_id))
+
+	# Remove the sold item from whichever inventory currently owns it.
+	for i in range(backpack_instance_ids.size() - 1, -1, -1):
+		if backpack_instance_ids[i] == instance_id:
+			backpack_instance_ids.remove_at(i)
+			backpack.remove_at(i)
+			break
+	for i in range(siege_instance_ids.size()):
+		if siege_instance_ids[i] == instance_id:
+			siege_instance_ids[i] = ""
+			siege[i] = ""
+			break
+
+	# Bonuses live on recipient instances: donor sale does not remove them.
+	# Selling a recipient erases that instance and its attached bonuses.
+	item_instances.erase(instance_id)
+	starting_gold += refund
+	_close_detail_panel()
+	status_label.text = "Sold %s for %d Gold." % [item_name, refund]
+	_save_state()
+	_refresh_display()
 
 
 func _close_detail_panel() -> void:
