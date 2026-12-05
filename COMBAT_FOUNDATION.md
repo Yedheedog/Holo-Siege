@@ -379,6 +379,7 @@ Special effects may target:
 - XP is awarded after every completed battle when entering the next Shop Phase: **15 XP for a win** and **11 XP for a loss**.
 - XP carries over across level-ups. Battle XP automatically levels the player up whenever Current XP reaches the current level requirement; repeat as many times as the XP total allows. Each level-up subtracts that level's XP requirement from Current XP, then checks the next level's requirement. Do not reset XP to zero. The instant Level-Up button pays only the remaining XP gap, then applies the same carry-over subtraction.
 - Item prices continue to increase by 3% compounded each day and round up, as specified above.
+- Shop offer buttons now display the calculated purchase price. Purchase reads the existing catalogue `cost` as Base Cost, applies `ceil(Base Cost × 1.03^(Day - 1))`, checks available Gold, deducts the price only on successful purchase, and then moves the item into the backpack. An unaffordable purchase leaves Gold, offer, and backpack unchanged.
 
 ### Copies
 - Multiple copies of the same item are allowed.
