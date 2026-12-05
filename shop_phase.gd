@@ -184,6 +184,14 @@ func _item_display_name(item_id: String) -> String:
 	return str(item["name"]) + "\n" + str(item["rarity"]).to_upper()
 
 
+func _item_current_price(item_id: String) -> int:
+	var item: Dictionary = ItemCatalogue.get_item_by_id(item_id)
+	if item.is_empty():
+		return 0
+	var base_cost := int(item.get("cost", 0))
+	return int(ceil(float(base_cost) * pow(1.03, max(0, shop_day - 1))))
+
+
 func _build_screen() -> void:
 	var background := TextureRect.new()
 	background.texture = load("res://bg.jpg")
@@ -462,10 +470,19 @@ func _on_offer_pressed(index: int) -> void:
 	if index >= offers.size() or offers[index] == "":
 		return
 	var item_id := offers[index]
+	var price := _item_current_price(item_id)
+	if starting_gold < price:
+		status_label.text = "Not enough gold. %s costs %d gold; you have %d." % [
+			_item_display_name(item_id).get_slice("\n", 0), price, starting_gold
+		]
+		return
+	starting_gold -= price
 	backpack.append(item_id)
 	backpack_instance_ids.append(_create_item_instance())
 	offers[index] = ""
-	status_label.text = "Added to backpack: " + _item_display_name(item_id).get_slice("\n", 0)
+	status_label.text = "Purchased %s for %d gold." % [
+		_item_display_name(item_id).get_slice("\n", 0), price
+	]
 	_save_state()
 	_refresh_display()
 
@@ -521,7 +538,7 @@ func _refresh_display() -> void:
 		freeze_button.text = "❄ UNFREEZE" if shop_frozen else "❄ FREEZE"
 	for i in range(offer_buttons.size()):
 		var item_id := offers[i] if i < offers.size() else ""
-		offer_buttons[i].text = _item_display_name(item_id) if item_id != "" else "SOLD / EMPTY"
+		offer_buttons[i].text = (_item_display_name(item_id) + "\n" + str(_item_current_price(item_id)) + " GOLD") if item_id != "" else "SOLD / EMPTY"
 		offer_buttons[i].disabled = item_id == ""
 	for i in range(siege_buttons.size()):
 		siege_buttons[i].text = _item_display_name(siege[i]) if siege[i] != "" else "EMPTY SLOT"
