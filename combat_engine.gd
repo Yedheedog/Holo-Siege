@@ -319,6 +319,9 @@ func _apply_activation_ability(own_index: int, enemy_index: int, slot_index: int
 		"flat_self_poison":
 			_add_ailment(own_index, "poison", int(item["ability"].get("poison", 1)))
 
+	_check_battle_end()
+	if finished:
+		return
 	_resolve_chain_targets(own_index, slot_index, item)
 
 
