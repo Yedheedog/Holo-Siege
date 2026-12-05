@@ -22,7 +22,7 @@ var resolving_chain := false
 const CHAIN_SAFETY_BUDGET := 10000
 
 
-func start_battle(player_item_ids: Array) -> void:
+func start_battle(player_item_ids: Array, player_instance_ids: Array = [], instance_data: Dictionary = {}) -> void:
 	randomize()
 	elapsed = 0.0
 	next_ailment_tick = 1.0
@@ -34,16 +34,18 @@ func start_battle(player_item_ids: Array) -> void:
 	winner = ""
 	finish_reason = ""
 
+	# Preserve the exact 3x3 slot positions. Empty slots must not compact the board.
 	var player_ids: Array = []
-	for item_id in player_item_ids:
-		if str(item_id) != "":
-			var player_definition: Dictionary = ItemCatalogue.get_item_by_id(str(item_id))
-			if not player_definition.is_empty() and not bool(player_definition.get("is_consumable", false)):
-				player_ids.append(str(item_id))
-	while player_ids.size() < 9:
-		player_ids.append("")
-	if player_ids.size() > 9:
-		player_ids.resize(9)
+	var normalized_instance_ids: Array = []
+	for slot_index in range(9):
+		var item_id := str(player_item_ids[slot_index]) if slot_index < player_item_ids.size() else ""
+		var definition: Dictionary = ItemCatalogue.get_item_by_id(item_id) if item_id != "" else {}
+		if definition.is_empty() or bool(definition.get("is_consumable", false)):
+			player_ids.append("")
+			normalized_instance_ids.append("")
+		else:
+			player_ids.append(item_id)
+			normalized_instance_ids.append(str(player_instance_ids[slot_index]) if slot_index < player_instance_ids.size() else "")
 
 	var all_items: Array[Dictionary] = []
 	for candidate in ItemCatalogue.get_all_items():
@@ -55,11 +57,11 @@ func start_battle(player_item_ids: Array) -> void:
 		enemy_ids.append(str(random_item["id"]))
 
 	towers.clear()
-	towers.append(_make_tower("PLAYER", player_ids))
+	towers.append(_make_tower("PLAYER", player_ids, normalized_instance_ids, instance_data))
 	towers.append(_make_tower("ENEMY", enemy_ids))
 
 
-func _make_tower(tower_name: String, item_ids: Array) -> Dictionary:
+func _make_tower(tower_name: String, item_ids: Array, instance_ids: Array = [], instance_data: Dictionary = {}) -> Dictionary:
 	var tower := {
 		"name": tower_name,
 		"max_hp": 800.0,
@@ -78,13 +80,23 @@ func _make_tower(tower_name: String, item_ids: Array) -> Dictionary:
 		if definition.is_empty():
 			tower["items"].append({})
 			continue
+		var instance_id := str(instance_ids[slot_index]) if slot_index < instance_ids.size() else ""
+		var saved_instance: Dictionary = instance_data.get(instance_id, {}) if instance_id != "" else {}
 		var stats: Dictionary = definition.get("stats", {}).duplicate(true)
+		var run_bonuses: Dictionary = saved_instance.get("run_bonus_stats", {})
+		for stat_name in run_bonuses:
+			stats[stat_name] = float(stats.get(stat_name, 0.0)) + float(run_bonuses[stat_name])
+		var item_types: Array = definition.get("item_types", []).duplicate()
+		for added_type in saved_instance.get("added_item_types", []):
+			if not item_types.has(added_type):
+				item_types.append(added_type)
 		var cooldown := maxf(1.0, float(stats.get("cooldown", 1.0)))
 		tower["items"].append({
 			"id": item_id,
+			"instance_id": instance_id,
 			"name": str(definition.get("name", item_id)),
 			"unit_tag": str(definition.get("unit_tag", "")),
-			"item_types": definition.get("item_types", []).duplicate(),
+			"item_types": item_types,
 			"stats": stats,
 			"ability": definition.get("ability", {}).duplicate(true),
 			"bonus_stats": {},
