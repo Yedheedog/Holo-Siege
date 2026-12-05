@@ -1,7 +1,7 @@
 extends RefCounted
 
 # Holo Siege Item Catalogue
-# First playable prototype: 10 real Mascot items.
+# Expanded playable catalogue: original 10 Mascots plus supplied JP Gen2–Gen4 and GAMERS items.
 # Item IDs are permanent; never derive identity from display names.
 
 const UNIT_TAGS := [
