@@ -157,7 +157,7 @@ static func get_all_items() -> Array[Dictionary]:
 			"rarity": "Common",
 			"item_types": ["Mascot"],
 			"cost": 25,
-			"stats": {"cooldown": 4.0, "heal": 6},
+			"stats": {"cooldown": 4.0, "block": 6},
 			"ability": {
 				"effect_type": "left_mascot_self_heal_ramp",
 				"trigger": "on_activate",
@@ -246,7 +246,7 @@ static func get_all_items() -> Array[Dictionary]:
 			"rarity": "Common",
 			"item_types": ["Weapon"],
 			"cost": 30,
-			"stats": {"damage": 5, "cooldown": 2.8, "crit": 10, "burn": 2},
+			"stats": {"damage": 5, "cooldown": 2.8, "crit": 10, "bleed": 2},
 			"ability": {"effect_type": "bleed_on_crit", "trigger": "on_crit", "bleed": 3}
 		},
 		{
@@ -256,7 +256,7 @@ static func get_all_items() -> Array[Dictionary]:
 			"rarity": "Common",
 			"item_types": ["Food"],
 			"cost": 22,
-			"stats": {"cooldown": 3.6, "multicast": 1, "heal": 6},
+			"stats": {"cooldown": 3.6, "poison": 1, "heal": 6},
 			"ability": {"effect_type": "heal_per_enemy_poison", "trigger": "on_activate", "heal_per_stack": 2, "maximum_heal": 6}
 		},
 		{
@@ -336,7 +336,7 @@ static func get_all_items() -> Array[Dictionary]:
 			"rarity": "Common",
 			"item_types": ["Magic"],
 			"cost": 28,
-			"stats": {"cooldown": 3.2, "multicast": 2, "heal": 4},
+			"stats": {"cooldown": 3.2, "poison": 2, "heal": 4},
 			"ability": {"effect_type": "heal_if_side_magic", "trigger": "on_activate", "positions": ["left", "right"], "item_type": "Magic", "heal": 2}
 		},
 		{
@@ -346,7 +346,7 @@ static func get_all_items() -> Array[Dictionary]:
 			"rarity": "Common",
 			"item_types": ["Weapon"],
 			"cost": 28,
-			"stats": {"cooldown": 3.0, "heal": 4},
+			"stats": {"cooldown": 3.0, "block": 4},
 			"ability": {"effect_type": "shield_if_side_weapon", "trigger": "on_activate", "positions": ["left", "right"], "item_type": "Weapon", "block": 1}
 		},
 		{
@@ -366,7 +366,7 @@ static func get_all_items() -> Array[Dictionary]:
 			"rarity": "Common",
 			"item_types": ["Magic"],
 			"cost": 27,
-			"stats": {"cooldown": 3.4, "heal": 5},
+			"stats": {"cooldown": 3.4, "block": 5},
 			"ability": {"effect_type": "reduce_own_remaining_cooldown", "trigger": "on_activate", "cooldown_reduction": 0.3}
 		},
 		{
