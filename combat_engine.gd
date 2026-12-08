@@ -244,7 +244,7 @@ func _execute_attack(side: int, slot_index: int, item: Dictionary) -> void:
 		if ability_type == "bleed_on_crit":
 			_add_ailment(enemy_index, "bleed", int(item["ability"].get("bleed", 3)))
 		if ability_type == "self_damage_on_crit":
-			_add_bonus(item, "damage", float(item["ability"].get("damage_bonus", 3.0)))
+			_add_bonus(item, "damage", float(item["ability"].get("damage_bonus", 3.0)), str(item["ability"].get("duration", "current_battle")))
 	else:
 		if ability_type == "chance_self_burn_on_non_crit" and randf() * 100.0 < float(item["ability"].get("chance_percent", 5.0)):
 			_add_ailment(own_index, "burn", int(item["ability"].get("burn", 1)))
@@ -285,7 +285,7 @@ func _apply_activation_ability(own_index: int, enemy_index: int, slot_index: int
 		"bottom_mascot_multicast":
 			var bottom_slot := slot_index + 3
 			if bottom_slot < 9 and _slot_has_type(own_index, bottom_slot, "Mascot"):
-				_add_bonus(item, "multicast", float(item["ability"].get("multicast_bonus", 1.0)))
+				_add_bonus(item, "multicast", float(item["ability"].get("multicast_bonus", 1.0)), str(item["ability"].get("duration", "current_battle")))
 		"gain_gold":
 			towers[own_index]["gold_gained"] = int(towers[own_index].get("gold_gained", 0)) + int(item["ability"].get("gold", 3))
 		"shield_if_side_weapon":
@@ -298,7 +298,7 @@ func _apply_activation_ability(own_index: int, enemy_index: int, slot_index: int
 			item["next_activation_at"] = maxf(elapsed, float(item.get("next_activation_at", elapsed)) - float(item["ability"].get("cooldown_reduction", 0.3)))
 		"buff_left_item_damage":
 			if slot_index % 3 > 0:
-				_add_bonus_to_slot(own_index, slot_index - 1, "damage", float(item["ability"].get("damage_bonus", 10.0)))
+				_add_bonus_to_slot(own_index, slot_index - 1, "damage", float(item["ability"].get("damage_bonus", 10.0)), str(item["ability"].get("duration", "current_battle")))
 		
 		"adjacent_type_count_shield":
 			var matching := 0
@@ -314,7 +314,7 @@ func _apply_activation_ability(own_index: int, enemy_index: int, slot_index: int
 		"buff_item_above_crit_chance":
 			var above_slot := slot_index - 3
 			if above_slot >= 0:
-				_add_bonus_to_slot(own_index, above_slot, "crit", float(item["ability"].get("crit_chance_bonus", 5.0)))
+				_add_bonus_to_slot(own_index, above_slot, "crit", float(item["ability"].get("crit_chance_bonus", 5.0)), str(item["ability"].get("duration", "current_battle")))
 		"enemy_poison_ramp_and_chance_self_poison":
 			var poison_amount := int(item["stats"].get("poison", 2)) + int(item["trigger_count"]) - 1
 			_add_ailment(enemy_index, "poison", poison_amount)
@@ -322,12 +322,12 @@ func _apply_activation_ability(own_index: int, enemy_index: int, slot_index: int
 				_add_ailment(own_index, "poison", int(item["ability"].get("self_poison", 1)))
 		"left_mascot_self_heal_ramp":
 			if slot_index % 3 > 0 and _slot_has_type(own_index, slot_index - 1, "Mascot"):
-				_add_bonus(item, "heal", float(item["ability"].get("heal_bonus_each_trigger", 2.0)))
+				_add_bonus(item, "heal", float(item["ability"].get("heal_bonus_each_trigger", 2.0)), str(item["ability"].get("duration", "current_battle")))
 		"enemy_bleed_ramp_counter_owned_by_self":
 			var bleed_amount := int(item["stats"].get("bleed", 3)) + int(item["trigger_count"]) - 1
 			_add_ailment(enemy_index, "bleed", bleed_amount)
 		"self_lifesteal_ramp":
-			_add_bonus(item, "lifesteal", float(item["ability"].get("lifesteal_bonus_each_trigger", 5.0)))
+			_add_bonus(item, "lifesteal", float(item["ability"].get("lifesteal_bonus_each_trigger", 5.0)), str(item["ability"].get("duration", "current_battle")))
 		"flat_self_poison":
 			_add_ailment(own_index, "poison", int(item["ability"].get("poison", 1)))
 
@@ -443,22 +443,30 @@ func _item_stat(item: Dictionary, stat_name: String, default_value: float = 0.0)
 	return float(base_stats.get(stat_name, default_value)) + float(bonus_stats.get(stat_name, 0.0))
 
 
-func _add_bonus(item: Dictionary, stat_name: String, amount: float) -> void:
+func _add_bonus(item: Dictionary, stat_name: String, amount: float, duration: String = "current_battle") -> void:
 	var bonuses: Dictionary = item.get("bonus_stats", {})
 	bonuses[stat_name] = float(bonuses.get(stat_name, 0.0)) + amount
 	item["bonus_stats"] = bonuses
-	var temporary: Dictionary = item.get("temporary_bonus_stats", {})
-	temporary[stat_name] = float(temporary.get(stat_name, 0.0)) + amount
-	item["temporary_bonus_stats"] = temporary
+
+	# Run-long bonuses are exported to the item instance when the battle returns.
+	# All other durations are battle-only and are intentionally discarded afterward.
+	if duration == "run" or duration == "permanent":
+		var permanent: Dictionary = item.get("permanent_bonus_stats", {})
+		permanent[stat_name] = float(permanent.get(stat_name, 0.0)) + amount
+		item["permanent_bonus_stats"] = permanent
+	else:
+		var temporary: Dictionary = item.get("temporary_bonus_stats", {})
+		temporary[stat_name] = float(temporary.get(stat_name, 0.0)) + amount
+		item["temporary_bonus_stats"] = temporary
 
 
-func _add_bonus_to_slot(side: int, slot_index: int, stat_name: String, amount: float) -> void:
+func _add_bonus_to_slot(side: int, slot_index: int, stat_name: String, amount: float, duration: String = "current_battle") -> void:
 	if slot_index < 0 or slot_index >= 9:
 		return
 	var target: Dictionary = towers[side]["items"][slot_index]
 	if target.is_empty():
 		return
-	_add_bonus(target, stat_name, amount)
+	_add_bonus(target, stat_name, amount, duration)
 	towers[side]["items"][slot_index] = target
 
 
