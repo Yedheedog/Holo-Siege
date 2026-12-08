@@ -202,8 +202,9 @@ func _sanitize_saved_items() -> void:
 			continue
 		var instance_id := str(backpack_instance_ids[i])
 		if instance_id == "" or used_instance_ids.has(instance_id):
-			var source_data: Dictionary = item_instances.get(instance_id, {}).duplicate(true) if item_instances.get(instance_id, {}) is Dictionary else {}
-			instance_id = _create_recovered_instance(source_data)
+			# A missing or duplicate ID has no safely attributable per-item data.
+			# Create clean defaults rather than copying another item's bonuses or price.
+			instance_id = _create_recovered_instance()
 		else:
 			_ensure_item_instance(instance_id)
 		used_instance_ids[instance_id] = true
@@ -221,8 +222,9 @@ func _sanitize_saved_items() -> void:
 			continue
 		var instance_id := str(siege_instance_ids[i])
 		if instance_id == "" or used_instance_ids.has(instance_id):
-			var source_data: Dictionary = item_instances.get(instance_id, {}).duplicate(true) if item_instances.get(instance_id, {}) is Dictionary else {}
-			instance_id = _create_recovered_instance(source_data)
+			# A missing or duplicate ID has no safely attributable per-item data.
+			# Create clean defaults rather than copying another item's bonuses or price.
+			instance_id = _create_recovered_instance()
 		else:
 			_ensure_item_instance(instance_id)
 		used_instance_ids[instance_id] = true
