@@ -170,20 +170,98 @@ func _generate_offers() -> void:
 
 
 func _sanitize_saved_items() -> void:
-	# Older shop sessions stored display names instead of catalogue IDs.
-	# Clear that incompatible temporary state rather than showing invalid items.
-	for item_id in offers:
+	# Remove invalid offers individually; never discard valid owned inventory.
+	for i in range(offers.size() - 1, -1, -1):
+		if ItemCatalogue.get_item_by_id(offers[i]).is_empty():
+			offers.remove_at(i)
+
+	# The Siege always has exactly nine item and instance slots.
+	while siege.size() < 9:
+		siege.append("")
+	while siege.size() > 9:
+		siege.remove_at(siege.size() - 1)
+	while siege_instance_ids.size() < 9:
+		siege_instance_ids.append("")
+	while siege_instance_ids.size() > 9:
+		siege_instance_ids.remove_at(siege_instance_ids.size() - 1)
+
+	# Keep backpack item IDs and instance IDs aligned.
+	while backpack_instance_ids.size() < backpack.size():
+		backpack_instance_ids.append("")
+	while backpack_instance_ids.size() > backpack.size():
+		backpack_instance_ids.remove_at(backpack_instance_ids.size() - 1)
+
+	var used_instance_ids: Dictionary = {}
+
+	# Recover backpack entries without losing valid items or existing bonuses.
+	for i in range(backpack.size() - 1, -1, -1):
+		var item_id := str(backpack[i])
 		if ItemCatalogue.get_item_by_id(item_id).is_empty():
-			_clear_incompatible_shop_state()
-			return
-	for item_id in backpack:
+			backpack.remove_at(i)
+			backpack_instance_ids.remove_at(i)
+			continue
+		var instance_id := str(backpack_instance_ids[i])
+		if instance_id == "" or used_instance_ids.has(instance_id):
+			var source_data: Dictionary = item_instances.get(instance_id, {}).duplicate(true) if item_instances.get(instance_id, {}) is Dictionary else {}
+			instance_id = _create_recovered_instance(source_data)
+		else:
+			_ensure_item_instance(instance_id)
+		used_instance_ids[instance_id] = true
+		backpack_instance_ids[i] = instance_id
+
+	# Recover Siege entries in the same way. Empty slots must never own an instance.
+	for i in range(siege.size()):
+		var item_id := str(siege[i])
+		if item_id == "":
+			siege_instance_ids[i] = ""
+			continue
 		if ItemCatalogue.get_item_by_id(item_id).is_empty():
-			_clear_incompatible_shop_state()
-			return
-	for item_id in siege:
-		if item_id != "" and ItemCatalogue.get_item_by_id(item_id).is_empty():
-			_clear_incompatible_shop_state()
-			return
+			siege[i] = ""
+			siege_instance_ids[i] = ""
+			continue
+		var instance_id := str(siege_instance_ids[i])
+		if instance_id == "" or used_instance_ids.has(instance_id):
+			var source_data: Dictionary = item_instances.get(instance_id, {}).duplicate(true) if item_instances.get(instance_id, {}) is Dictionary else {}
+			instance_id = _create_recovered_instance(source_data)
+		else:
+			_ensure_item_instance(instance_id)
+		used_instance_ids[instance_id] = true
+		siege_instance_ids[i] = instance_id
+
+	# Drop orphaned records so stale IDs cannot be mistaken for owned items.
+	for instance_id in item_instances.keys():
+		if not used_instance_ids.has(str(instance_id)):
+			item_instances.erase(instance_id)
+
+
+func _ensure_item_instance(instance_id: String) -> void:
+	var raw_data: Variant = item_instances.get(instance_id, {})
+	var instance_data: Dictionary = raw_data if raw_data is Dictionary else {}
+	if not instance_data.get("run_bonus_stats", {}) is Dictionary:
+		instance_data["run_bonus_stats"] = {}
+	if not instance_data.get("added_item_types", []) is Array:
+		instance_data["added_item_types"] = []
+	if not instance_data.has("purchase_price"):
+		# The original paid price cannot be reconstructed safely.
+		instance_data["purchase_price"] = 0
+	item_instances[instance_id] = instance_data
+
+
+func _create_recovered_instance(source_data: Dictionary = {}) -> String:
+	var instance_id := ""
+	while instance_id == "" or item_instances.has(instance_id):
+		instance_id = "item_instance_%d" % next_instance_id
+		next_instance_id += 1
+	var recovered_data := source_data.duplicate(true)
+	if not recovered_data.get("run_bonus_stats", {}) is Dictionary:
+		recovered_data["run_bonus_stats"] = {}
+	if not recovered_data.get("added_item_types", []) is Array:
+		recovered_data["added_item_types"] = []
+	if not recovered_data.has("purchase_price"):
+		# Avoid granting an invented sell refund for an unrecoverable purchase price.
+		recovered_data["purchase_price"] = 0
+	item_instances[instance_id] = recovered_data
+	return instance_id
 
 
 func _clear_incompatible_shop_state() -> void:
