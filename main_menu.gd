@@ -99,11 +99,23 @@ func _reset_run_state() -> void:
 		"holo_siege_battle_return_pending",
 		"holo_siege_last_battle_winner",
 		"holo_siege_battle_gold_gained",
-		"holo_siege_battle_permanent_bonuses"
+		"holo_siege_battle_permanent_bonuses",
+		"holo_siege_run_mode",
+		"holo_siege_ranked_wins",
+		"holo_siege_run_lives",
+		"holo_siege_run_ended",
+		"holo_siege_ranked_result_pending"
 	]
 	for meta_key in run_meta_keys:
 		if root.has_meta(meta_key):
 			root.remove_meta(meta_key)
+
+	# Every new run begins in Ranked with five shared lives.
+	root.set_meta("holo_siege_run_mode", "RANKED")
+	root.set_meta("holo_siege_ranked_wins", 0)
+	root.set_meta("holo_siege_run_lives", 5)
+	root.set_meta("holo_siege_run_ended", false)
+	root.set_meta("holo_siege_ranked_result_pending", "")
 
 
 func _on_quit_pressed() -> void:
