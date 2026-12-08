@@ -46,6 +46,7 @@ This document records combat and item rules explicitly confirmed during design d
 - Trigger wording controls eligibility: **On Battle End** activates after either a win or loss; **On Battle Win** activates only for the side that won; **On Battle Lose** activates only for the side that lost. These checks are evaluated separately for the Player and Enemy.
 - Battle End abilities run only in the Battle End phase. They cannot be invoked by normal combat or ability chains, and they do not start ability chains themselves.
 - Battle End abilities may change Maximum HP and apply/remove permanent buffs. Maximum HP changes follow the rules in Section 2.
+- Battle End ability data uses `max_hp_bonus` for the owning tower's Maximum HP change and `permanent_buffs` as a stat-name-to-amount dictionary for permanent bonuses applied to the source item. These effects do not trigger chains.
 - Battle End abilities cannot heal, grant Block, apply ailments (Poison, Burn, Bleed, Shock), restore Charges, add/remove Item Types, or resurrect a defeated tower.
 - Permanent buffs created or changed by Battle End abilities persist through subsequent battles until the run ends.
 - Between battles, ailments and Block reset, temporary buffs disappear, both towers restore HP, and Charges refill as described above.
