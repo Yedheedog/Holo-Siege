@@ -440,7 +440,36 @@ Positional wording is literal. For example, an ability that checks the item imme
 
 Items cannot move during battle. Their arrangement in the Shop Phase determines which positional abilities can work.
 
-Ability chains are a separate combat mechanic. They resolve immediately within the same Siege, follow slot order, do not chain an item to itself, and do not use normal cooldown, Charges, or Multicast. Branches resolve independently. If a tower is defeated, unresolved chain events are cancelled. Battle Start and Battle End abilities are exceptions: they resolve independently and do not start ability chains.
+### Adjacent positions and trigger priority
+
+The 3×3 Siege uses fixed slot positions numbered 1 through 9. Whenever an ability needs to check or activate multiple friendly items, resolve eligible targets in **Slot 1 → Slot 9 order**. Do not use random order or the order in which items were purchased or placed.
+
+- **Adjacent** means the four orthogonal neighboring slots: up, down, left, and right. Diagonal slots are not adjacent.
+- A positional instruction such as left, right, above, or below checks only that immediately neighboring slot.
+- If a required neighboring slot is empty, it does nothing. The ability does not skip the empty slot to find another item.
+- If an Adjacent effect applies to multiple matching items, each matching occupied adjacent slot is a separate target. Resolve those targets in Slot 1 → Slot 9 order.
+- A specifically named single slot is checked only once.
+
+### Chain Trigger priority and resolution
+
+An ability can Chain Trigger another friendly item ability during normal Battle Phase combat. Chain Trigger is an immediate ability activation, not a normal attack.
+
+1. The source ability identifies all eligible target items on its own Siege.
+2. If there are multiple targets, resolve them in **Slot 1 → Slot 9 order**.
+3. Each target's ability resolves immediately. Any new chain it creates resolves before the next normal item activation.
+4. Each branch is independent. If one branch fails its conditions or cannot continue, the other branches still resolve.
+5. If separate branches reach the same target, that target activates once for each branch. Targets are not deduplicated.
+
+Chain Trigger rules:
+- A chain can activate an item even while its normal cooldown is running.
+- A chain activation resolves the target ability only. It does not perform a normal attack, start or change normal cooldown, consume a Charge, or activate Multicast.
+- An item with 0 remaining Charges cannot be chain-activated. Items without a Charge limit are eligible.
+- An item cannot directly Chain Trigger itself. This restriction is by item instance, so another copy of the same item can be triggered.
+- Chains are restricted to the source item's own Siege; they cannot trigger enemy items.
+- A chain may revisit an earlier item and may repeat indefinitely as an intentional combo. There is no gameplay chain-count cap.
+- If a tower is defeated, all chain branches stop and unresolved queued abilities are cancelled.
+- Chain-triggered abilities can apply their normal eligible effects. However, chain-triggered damage does not create another damage event, so it cannot trigger abilities that listen for damage dealt or HP loss. Other eligible events, such as healing, Block gain, ailment application, stat increases, cooldown changes, Gold gain, and Maximum HP changes, may trigger their corresponding listeners.
+- Battle Start and Battle End abilities are exceptions: they resolve independently, cannot be activated by Chain Trigger, and do not start chains themselves.
 
 ## 11. Ranked mode, lives, and Endless
 
