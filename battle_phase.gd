@@ -21,7 +21,8 @@ func _ready() -> void:
 	var player_board: Array = root.get_meta("holo_siege_board", ["", "", "", "", "", "", "", "", ""])
 	var player_instance_ids: Array = root.get_meta("holo_siege_board_instance_ids", ["", "", "", "", "", "", "", "", ""])
 	var item_instance_data: Dictionary = root.get_meta("holo_siege_item_instances", {})
-	engine.start_battle(player_board, player_instance_ids, item_instance_data)
+	var player_max_hp := float(root.get_meta("holo_siege_player_max_hp", 800.0))
+	engine.start_battle(player_board, player_instance_ids, item_instance_data, player_max_hp)
 	_build_screen()
 	_refresh_screen()
 
@@ -289,4 +290,5 @@ func _return_to_shop() -> void:
 	root.set_meta("holo_siege_last_battle_winner", engine.winner)
 	root.set_meta("holo_siege_battle_gold_gained", int(player_tower.get("gold_gained", 0)))
 	root.set_meta("holo_siege_battle_permanent_bonuses", permanent_bonuses)
+	root.set_meta("holo_siege_player_max_hp", float(player_tower.get("max_hp", 800.0)))
 	get_tree().change_scene_to_file("res://shop_phase.tscn")
