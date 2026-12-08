@@ -104,6 +104,21 @@ func _process_battle_return() -> void:
 	if not bool(root.get_meta("holo_siege_battle_return_pending", false)):
 		return
 	root.set_meta("holo_siege_battle_return_pending", false)
+
+	# Apply run-long bonuses to their owning item instances before saving the Shop Phase.
+	var battle_permanent_bonuses: Dictionary = root.get_meta("holo_siege_battle_permanent_bonuses", {})
+	for instance_id in battle_permanent_bonuses:
+		if not item_instances.has(instance_id):
+			continue
+		var instance_data: Dictionary = item_instances[instance_id]
+		var run_bonuses: Dictionary = instance_data.get("run_bonus_stats", {}).duplicate(true)
+		var earned_bonuses: Dictionary = battle_permanent_bonuses[instance_id]
+		for stat_name in earned_bonuses:
+			run_bonuses[stat_name] = float(run_bonuses.get(stat_name, 0.0)) + float(earned_bonuses[stat_name])
+		instance_data["run_bonus_stats"] = run_bonuses
+		item_instances[instance_id] = instance_data
+	root.set_meta("holo_siege_battle_permanent_bonuses", {})
+
 	var last_winner := str(root.get_meta("holo_siege_last_battle_winner", ""))
 	starting_gold += int(root.get_meta("holo_siege_battle_gold_gained", 0))
 	root.set_meta("holo_siege_battle_gold_gained", 0)
