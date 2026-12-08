@@ -46,6 +46,9 @@ func _ready() -> void:
 	_load_saved_state()
 	_sanitize_saved_items()
 	_process_battle_return()
+	if bool(get_tree().root.get_meta("holo_siege_endless_choice_pending", false)):
+		_build_endless_choice_screen()
+		return
 	if bool(get_tree().root.get_meta("holo_siege_run_ended", false)):
 		_build_run_end_screen()
 		return
@@ -157,7 +160,7 @@ func _apply_ranked_endless_result(winner: String) -> void:
 		if winner == "PLAYER":
 			wins += 1
 			if wins >= 10:
-				mode = "ENDLESS"
+				root.set_meta("holo_siege_endless_choice_pending", true)
 				root.set_meta("holo_siege_ranked_result_pending", "RANKED_COMPLETED")
 		elif winner == "ENEMY":
 			lives = max(0, lives - 1)
@@ -182,6 +185,77 @@ func _run_status_text() -> String:
 	if mode == "RANKED":
 		return "RANKED  •  WINS %d/10  •  LIVES %d/5" % [wins, lives]
 	return "ENDLESS  •  RANKED WINS %d  •  LIVES %d/5" % [wins, lives]
+
+
+func _build_endless_choice_screen() -> void:
+	var root := get_tree().root
+	var background := TextureRect.new()
+	background.texture = load("res://bg.jpg")
+	background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(background)
+
+	var shade := ColorRect.new()
+	shade.color = Color(0.015, 0.025, 0.055, 0.90)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(shade)
+
+	var layout := VBoxContainer.new()
+	layout.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	layout.offset_left = -360
+	layout.offset_top = -150
+	layout.offset_right = 360
+	layout.offset_bottom = 150
+	layout.alignment = BoxContainer.ALIGNMENT_CENTER
+	layout.add_theme_constant_override("separation", 18)
+	add_child(layout)
+
+	var title := Label.new()
+	title.text = "RANKED COMPLETE!"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 36)
+	_apply_font(title)
+	layout.add_child(title)
+
+	var detail := Label.new()
+	detail.text = "You won 10 Ranked battles!\nYou have %d lives remaining.\nWould you like to continue into Endless?" % int(root.get_meta("holo_siege_run_lives", 5))
+	detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	detail.add_theme_font_size_override("font_size", 20)
+	_apply_font(detail)
+	layout.add_child(detail)
+
+	var continue_button := Button.new()
+	continue_button.text = "CONTINUE TO ENDLESS"
+	continue_button.custom_minimum_size = Vector2(300, 56)
+	continue_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	continue_button.pressed.connect(_on_continue_to_endless_pressed)
+	layout.add_child(continue_button)
+
+	var exit_button := Button.new()
+	exit_button.text = "EXIT TO MAIN MENU"
+	exit_button.custom_minimum_size = Vector2(300, 56)
+	exit_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	exit_button.pressed.connect(_on_exit_after_ranked_pressed)
+	layout.add_child(exit_button)
+
+
+func _on_continue_to_endless_pressed() -> void:
+	var root := get_tree().root
+	root.set_meta("holo_siege_run_mode", "ENDLESS")
+	root.set_meta("holo_siege_endless_choice_pending", false)
+	_save_state()
+	_build_screen()
+
+
+func _on_exit_after_ranked_pressed() -> void:
+	var root := get_tree().root
+	root.set_meta("holo_siege_endless_choice_pending", false)
+	root.set_meta("holo_siege_run_ended", true)
+	get_tree().change_scene_to_file("res://main_menu.tscn")
 
 
 func _build_run_end_screen() -> void:
