@@ -450,9 +450,6 @@ func _add_bonus(item: Dictionary, stat_name: String, amount: float) -> void:
 	var temporary: Dictionary = item.get("temporary_bonus_stats", {})
 	temporary[stat_name] = float(temporary.get(stat_name, 0.0)) + amount
 	item["temporary_bonus_stats"] = temporary
-	var temporary: Dictionary = item.get("temporary_bonus_stats", {})
-	temporary[stat_name] = float(temporary.get(stat_name, 0.0)) + amount
-	item["temporary_bonus_stats"] = temporary
 
 
 func _add_bonus_to_slot(side: int, slot_index: int, stat_name: String, amount: float) -> void:
