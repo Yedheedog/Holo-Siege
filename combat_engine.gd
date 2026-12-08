@@ -24,7 +24,7 @@ var resolving_chain := false
 const CHAIN_SAFETY_BUDGET := 10000
 
 
-func start_battle(player_item_ids: Array, player_instance_ids: Array = [], instance_data: Dictionary = {}) -> void:
+func start_battle(player_item_ids: Array, player_instance_ids: Array = [], instance_data: Dictionary = {}, player_max_hp: float = 800.0) -> void:
 	randomize()
 	elapsed = 0.0
 	next_ailment_tick = 1.0
@@ -61,16 +61,17 @@ func start_battle(player_item_ids: Array, player_instance_ids: Array = [], insta
 		enemy_ids.append(str(random_item["id"]))
 
 	towers.clear()
-	towers.append(_make_tower("PLAYER", player_ids, normalized_instance_ids, instance_data))
+	towers.append(_make_tower("PLAYER", player_ids, normalized_instance_ids, instance_data, player_max_hp))
 	towers.append(_make_tower("ENEMY", enemy_ids))
 
 
-func _make_tower(tower_name: String, item_ids: Array, instance_ids: Array = [], instance_data: Dictionary = {}) -> Dictionary:
+func _make_tower(tower_name: String, item_ids: Array, instance_ids: Array = [], instance_data: Dictionary = {}, initial_max_hp: float = 800.0) -> Dictionary:
+	var starting_max_hp := maxf(1.0, initial_max_hp)
 	var tower := {
 		"name": tower_name,
-		"max_hp": 800.0,
+		"max_hp": starting_max_hp,
 		"gold_gained": 0,
-		"hp": 800.0,
+		"hp": starting_max_hp,
 		"block": 0.0,
 		"ailments": {"poison": 0, "burn": 0, "bleed": 0, "shock": 0},
 		"items": []
