@@ -2,7 +2,7 @@
 
 **Status:** First combat-engine implementation committed; runtime testing pending  
 **Engine:** Godot 4  
-**Last consolidated:** 2026-12-05
+**Last consolidated:** 2026-12-08
 
 This document records combat and item rules explicitly confirmed during design discussions. It is the reference for future implementation. It does not mean these systems have already been coded or tested.
 
@@ -17,8 +17,7 @@ This document records combat and item rules explicitly confirmed during design d
 ### Confirmed
 - A normal battle lasts **60 seconds**.
 - Every battle starts with a fresh 60-second timer.
-- Every equipped item on both towers begins its cooldown countdown at the exact moment the Battle Phase starts.
-- Battle Start abilities trigger at that same moment.
+- The battle timer starts when Battle Phase begins. Every equipped item's cooldown timeline begins at Battle Phase start, but no item can launch an attack until the first timer tick's Battle Start priority sequence has completed.
 - Each tower resolves its own attacks independently; there is no universal rule that one entire tower always acts first.
 - If an item activation or other resolution reduces a tower to 0 HP, the battle ends immediately.
 - If both towers reach 0 on the same damage tick, the player wins.
@@ -33,21 +32,22 @@ This document records combat and item rules explicitly confirmed during design d
   - The battle timer resets to 60 seconds.
 
 ### Battle Start resolution order
-Battle Start abilities resolve in alternating slot order:
-1. Player slot 1
-2. Enemy slot 1
-3. Player slot 2
-4. Enemy slot 2
-5. Continue through slot 9
-
-Empty slots are skipped. If a Battle Start ability defeats a tower, the battle stops immediately and remaining Battle Start abilities do not resolve.
+- Battle Start abilities trigger on the **first 1-second global timer tick**, after the battle timer has started.
+- Battle Start has priority over every other combat action and effect on that first tick. No ordinary item attacks, cooldown launches, ailment ticks, or other combat effects resolve before Battle Start finishes.
+- Battle Start abilities activate independently; they do not trigger ability chains.
+- Resolve the Player's occupied Siege slots in order, Slot 1 through Slot 9, then resolve the Enemy's occupied Siege slots in order, Slot 1 through Slot 9.
+- Empty slots and items without a Battle Start ability are skipped.
+- Existing immediate-defeat handling still applies: if a Battle Start effect defeats a tower, the battle stops and remaining Battle Start activations do not resolve.
 
 ### Battle End
-- When a tower reaches 0 HP, the battle ends immediately and the winner is determined before Battle End abilities resolve.
-- Battle End abilities resolve in alternating slot order: Player 1, Enemy 1, Player 2, Enemy 2, continuing through slot 9.
-- Battle End abilities may modify item stats for later battles in the same run.
-- Battle End abilities cannot heal a defeated tower, resurrect a tower, restore Charges, add/remove Item Types, or carry ailments into the next battle.
-- They may apply or remove permanent stat buffs for future battles in the current run.
+- When a battle-ending condition occurs, immediately stop normal combat and cancel every unresolved queued attack, Multicast attack, ability chain, and pending combat event. No cancelled event may resolve after Battle End begins.
+- Determine the battle outcome from the event that ended combat before running Battle End abilities. Battle End effects do not reverse the win/loss result.
+- Battle End abilities resolve independently in paired slot order: Player Slot 1, then Enemy Slot 1; Player Slot 2, then Enemy Slot 2; continue through Player Slot 9, then Enemy Slot 9. Empty slots and items without a qualifying Battle End ability are skipped.
+- Trigger wording controls eligibility: **On Battle End** activates after either a win or loss; **On Battle Win** activates only for the side that won; **On Battle Lose** activates only for the side that lost. These checks are evaluated separately for the Player and Enemy.
+- Battle End abilities run only in the Battle End phase. They cannot be invoked by normal combat or ability chains, and they do not start ability chains themselves.
+- Battle End abilities may change Maximum HP and apply/remove permanent buffs. Maximum HP changes follow the rules in Section 2.
+- Battle End abilities cannot heal, grant Block, apply ailments (Poison, Burn, Bleed, Shock), restore Charges, add/remove Item Types, or resurrect a defeated tower.
+- Permanent buffs created or changed by Battle End abilities persist through subsequent battles until the run ends.
 - Between battles, ailments and Block reset, temporary buffs disappear, both towers restore HP, and Charges refill as described above.
 
 ### Overtime
