@@ -233,6 +233,9 @@ func _sanitize_saved_items() -> void:
 		if not used_instance_ids.has(str(instance_id)):
 			item_instances.erase(instance_id)
 
+	# Persist repaired IDs immediately so recovery is stable across reloads.
+	_save_state()
+
 
 func _ensure_item_instance(instance_id: String) -> void:
 	var raw_data: Variant = item_instances.get(instance_id, {})
