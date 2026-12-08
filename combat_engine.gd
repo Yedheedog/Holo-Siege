@@ -13,6 +13,8 @@ var overtime_elapsed := 0.0
 var overtime_rate_percent := 1.0
 var overtime_tick_count := 0
 var finished := false
+var battle_start_resolved := false
+var battle_end_started := false
 var winner := ""
 var finish_reason := ""
 var towers: Array[Dictionary] = []
@@ -31,6 +33,8 @@ func start_battle(player_item_ids: Array, player_instance_ids: Array = [], insta
 	overtime_rate_percent = 1.0
 	overtime_tick_count = 0
 	finished = false
+	battle_start_resolved = false
+	battle_end_started = false
 	winner = ""
 	finish_reason = ""
 
@@ -128,6 +132,13 @@ func advance(delta: float) -> void:
 			overtime = true
 			overtime_elapsed = 0.0
 			overtime_rate_percent = 1.0
+
+		# Battle Start has priority over every other effect on the first global tick.
+		if not battle_start_resolved and elapsed + 0.0001 >= 1.0:
+			battle_start_resolved = true
+			_resolve_battle_start()
+			if finished:
+				break
 
 		# Resolve global ailments before attacks at the same timestamp.
 		# Ailments applied by those attacks wait for the next global tick.
@@ -254,7 +265,7 @@ func _execute_attack(side: int, slot_index: int, item: Dictionary) -> void:
 	_check_battle_end()
 
 
-func _apply_activation_ability(own_index: int, enemy_index: int, slot_index: int, item: Dictionary, ability_type: String) -> void:
+func _apply_activation_ability(own_index: int, enemy_index: int, slot_index: int, item: Dictionary, ability_type: String, allow_chains: bool = true) -> void:
 	if not AbilityConditions.conditions_pass(item.get("ability", {}), towers[own_index], slot_index):
 		return
 	match ability_type:
@@ -332,7 +343,7 @@ func _apply_activation_ability(own_index: int, enemy_index: int, slot_index: int
 			_add_ailment(own_index, "poison", int(item["ability"].get("poison", 1)))
 
 	_check_battle_end()
-	if finished:
+	if finished or not allow_chains:
 		return
 	_resolve_chain_targets(own_index, slot_index, item)
 
@@ -561,8 +572,62 @@ func _apply_overtime_tick() -> void:
 	_check_battle_end()
 
 
+func _resolve_battle_start() -> void:
+	# Player activates first, then Enemy; each side resolves Slot 1 through Slot 9.
+	for side in range(2):
+		for slot_index in range(9):
+			if finished:
+				return
+			var item: Dictionary = towers[side]["items"][slot_index]
+			if item.is_empty():
+				continue
+			var ability: Dictionary = item.get("ability", {})
+			var trigger := _normalize_trigger(str(ability.get("trigger", "")))
+			if trigger != "battle_start":
+				continue
+			if not AbilityConditions.conditions_pass(ability, towers[side], slot_index):
+				continue
+			item["trigger_count"] = int(item.get("trigger_count", 0)) + 1
+			_apply_activation_ability(side, 1 - side, slot_index, item, str(ability.get("effect_type", "")), false)
+			towers[side]["items"][slot_index] = item
+
+
+func _normalize_trigger(trigger: String) -> String:
+	var normalized := trigger.to_lower().strip_edges().replace(" ", "_")
+	if normalized.begins_with("on_"):
+		normalized = normalized.substr(3)
+	return normalized
+
+
+func _apply_battle_end_ability(side: int, slot_index: int, item: Dictionary, trigger: String) -> void:
+	var ability: Dictionary = item.get("ability", {})
+	if not AbilityConditions.conditions_pass(ability, towers[side], slot_index):
+		return
+	item["trigger_count"] = int(item.get("trigger_count", 0)) + 1
+
+	# Battle End is deliberately restricted to Maximum HP and permanent stat buffs.
+	if ability.has("max_hp_bonus"):
+		_change_max_hp(side, float(ability.get("max_hp_bonus", 0.0)))
+	var permanent_buffs: Dictionary = ability.get("permanent_buffs", {})
+	for stat_name in permanent_buffs:
+		_add_bonus(item, str(stat_name), float(permanent_buffs[stat_name]), "permanent")
+	towers[side]["items"][slot_index] = item
+
+
+func _change_max_hp(side: int, amount: float) -> void:
+	if is_zero_approx(amount):
+		return
+	var old_max := float(towers[side]["max_hp"])
+	var new_max := maxf(1.0, old_max + amount)
+	var actual_change := new_max - old_max
+	towers[side]["max_hp"] = new_max
+	var new_hp := float(towers[side]["hp"]) + actual_change
+	var overcap_limit := new_max * 1.5
+	towers[side]["hp"] = clampf(new_hp, 0.0, overcap_limit)
+
+
 func _check_battle_end() -> void:
-	if finished:
+	if finished or battle_end_started:
 		return
 	var player_dead := float(towers[0]["hp"]) <= 0.0
 	var enemy_dead := float(towers[1]["hp"]) <= 0.0
@@ -575,9 +640,40 @@ func _check_battle_end() -> void:
 
 
 func _finish(result: String, reason: String) -> void:
-	finished = true
+	if battle_end_started or finished:
+		return
+	battle_end_started = true
 	winner = result
 	finish_reason = reason
+
+	# Cancel all unresolved normal-combat work before Battle End abilities.
+	chain_queue.clear()
+	resolving_chain = false
+	for side in range(2):
+		for slot_index in range(9):
+			var pending_item: Dictionary = towers[side]["items"][slot_index]
+			if pending_item.is_empty():
+				continue
+			pending_item["pending_multicast"] = 0
+			towers[side]["items"][slot_index] = pending_item
+
+	# Paired slot order: Player 1, Enemy 1, Player 2, Enemy 2 ... Slot 9.
+	for slot_index in range(9):
+		for side in range(2):
+			var item: Dictionary = towers[side]["items"][slot_index]
+			if item.is_empty():
+				continue
+			var ability: Dictionary = item.get("ability", {})
+			var trigger := _normalize_trigger(str(ability.get("trigger", "")))
+			var qualifies := trigger == "battle_end"
+			if trigger == "battle_win":
+				qualifies = (side == 0 and winner == "PLAYER") or (side == 1 and winner == "ENEMY")
+			elif trigger == "battle_lose":
+				qualifies = (side == 0 and winner == "ENEMY") or (side == 1 and winner == "PLAYER")
+			if qualifies:
+				_apply_battle_end_ability(side, slot_index, item, trigger)
+
+	finished = true
 
 
 func get_time_text() -> String:
