@@ -67,7 +67,7 @@ func _build_screen() -> void:
 	layout.add_child(header)
 
 	var title := Label.new()
-	title.text = "HOLO SIEGE  /  BATTLE"
+	title.text = "HOLO SIEGE  /  BATTLE  •  " + _run_status_text()
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.add_theme_font_size_override("font_size", 25)
 	_apply_font(title)
@@ -243,6 +243,16 @@ func _refresh_screen() -> void:
 
 	status_label.text = engine.get_battle_status()
 	return_button.visible = engine.finished
+
+
+func _run_status_text() -> String:
+	var root := get_tree().root
+	var mode := str(root.get_meta("holo_siege_run_mode", "RANKED"))
+	var wins := int(root.get_meta("holo_siege_ranked_wins", 0))
+	var lives := int(root.get_meta("holo_siege_run_lives", 5))
+	if mode == "RANKED":
+		return "RANKED  •  WINS %d/10  •  LIVES %d/5" % [wins, lives]
+	return "ENDLESS  •  RANKED WINS %d  •  LIVES %d/5" % [wins, lives]
 
 
 func _tower_stats_text(tower: Dictionary) -> String:
