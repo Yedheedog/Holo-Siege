@@ -242,14 +242,14 @@ func _sanitize_saved_items() -> void:
 func _ensure_item_instance(instance_id: String) -> void:
 	var raw_data: Variant = item_instances.get(instance_id, {})
 	var instance_data: Dictionary = raw_data if raw_data is Dictionary else {}
-	var recovery_warnings: Array = instance_data.get("recovery_warnings", [])
+	var recovery_warnings: Variant = instance_data.get("recovery_warnings", [])
 	if not recovery_warnings is Array:
 		recovery_warnings = []
 
-	if not instance_data.get("run_bonus_stats", {}) is Dictionary:
+	if not instance_data.has("run_bonus_stats") or not instance_data.get("run_bonus_stats", {}) is Dictionary:
 		instance_data["run_bonus_stats"] = {}
 		_append_recovery_warning(recovery_warnings, "Saved run bonuses were missing or invalid and could not be restored.")
-	if not instance_data.get("added_item_types", []) is Array:
+	if not instance_data.has("added_item_types") or not instance_data.get("added_item_types", []) is Array:
 		instance_data["added_item_types"] = []
 		_append_recovery_warning(recovery_warnings, "Saved added item types were missing or invalid and could not be restored.")
 	if not instance_data.has("purchase_price") or (typeof(instance_data.get("purchase_price")) != TYPE_INT and typeof(instance_data.get("purchase_price")) != TYPE_FLOAT):
