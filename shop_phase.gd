@@ -46,6 +46,9 @@ func _ready() -> void:
 	_load_saved_state()
 	_sanitize_saved_items()
 	_process_battle_return()
+	if bool(get_tree().root.get_meta("holo_siege_run_ended", false)):
+		_build_run_end_screen()
+		return
 	if offers.is_empty():
 		_generate_offers()
 	_build_screen()
@@ -120,6 +123,7 @@ func _process_battle_return() -> void:
 	root.set_meta("holo_siege_battle_permanent_bonuses", {})
 
 	var last_winner := str(root.get_meta("holo_siege_last_battle_winner", ""))
+	_apply_ranked_endless_result(last_winner)
 	starting_gold += int(root.get_meta("holo_siege_battle_gold_gained", 0))
 	root.set_meta("holo_siege_battle_gold_gained", 0)
 	if last_winner == "PLAYER":
@@ -134,11 +138,108 @@ func _process_battle_return() -> void:
 	var income := 40 + (5 * player_level)
 	starting_gold += income
 	rerolls_this_shop = 0
-	# Keep the current offers for the next Shop Phase only while frozen.
-	# Unfreezing never changes offers; the player must manually reroll.
-	if not shop_frozen:
-		_generate_offers()
+	# A completed run shows its result instead of generating another shop.
+	if not bool(root.get_meta("holo_siege_run_ended", false)):
+		# Keep the current offers for the next Shop Phase only while frozen.
+		# Unfreezing never changes offers; the player must manually reroll.
+		if not shop_frozen:
+			_generate_offers()
 	_save_state()
+
+
+func _apply_ranked_endless_result(winner: String) -> void:
+	var root := get_tree().root
+	var mode := str(root.get_meta("holo_siege_run_mode", "RANKED"))
+	var wins := int(root.get_meta("holo_siege_ranked_wins", 0))
+	var lives := int(root.get_meta("holo_siege_run_lives", 5))
+
+	if mode == "RANKED":
+		if winner == "PLAYER":
+			wins += 1
+			if wins >= 10:
+				mode = "ENDLESS"
+				root.set_meta("holo_siege_ranked_result_pending", "RANKED_COMPLETED")
+		elif winner == "ENEMY":
+			lives = max(0, lives - 1)
+			if lives == 0:
+				root.set_meta("holo_siege_ranked_result_pending", "RANKED_FAILED")
+				root.set_meta("holo_siege_run_ended", true)
+	elif mode == "ENDLESS" and winner == "ENEMY":
+		lives = max(0, lives - 1)
+		if lives == 0:
+			root.set_meta("holo_siege_run_ended", true)
+
+	root.set_meta("holo_siege_run_mode", mode)
+	root.set_meta("holo_siege_ranked_wins", wins)
+	root.set_meta("holo_siege_run_lives", lives)
+
+
+func _run_status_text() -> String:
+	var root := get_tree().root
+	var mode := str(root.get_meta("holo_siege_run_mode", "RANKED"))
+	var wins := int(root.get_meta("holo_siege_ranked_wins", 0))
+	var lives := int(root.get_meta("holo_siege_run_lives", 5))
+	if mode == "RANKED":
+		return "RANKED  •  WINS %d/10  •  LIVES %d/5" % [wins, lives]
+	return "ENDLESS  •  RANKED WINS %d  •  LIVES %d/5" % [wins, lives]
+
+
+func _build_run_end_screen() -> void:
+	var root := get_tree().root
+	var result := str(root.get_meta("holo_siege_ranked_result_pending", ""))
+	var title_text := "RANKED RUN FAILED" if result == "RANKED_FAILED" else "ENDLESS RUN COMPLETE"
+	var detail_text := "You ran out of lives before reaching 10 Ranked wins.\nRanked result is pending server verification." if result == "RANKED_FAILED" else "You ran out of lives in Endless.\nYour Ranked completion result remains pending server verification."
+
+	var background := TextureRect.new()
+	background.texture = load("res://bg.jpg")
+	background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(background)
+
+	var shade := ColorRect.new()
+	shade.color = Color(0.015, 0.025, 0.055, 0.90)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(shade)
+
+	var layout := VBoxContainer.new()
+	layout.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	layout.offset_left = -360
+	layout.offset_top = -130
+	layout.offset_right = 360
+	layout.offset_bottom = 130
+	layout.alignment = BoxContainer.ALIGNMENT_CENTER
+	layout.add_theme_constant_override("separation", 18)
+	add_child(layout)
+
+	var title := Label.new()
+	title.text = title_text
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 34)
+	_apply_font(title)
+	layout.add_child(title)
+
+	var detail := Label.new()
+	detail.text = detail_text + "\nFinal Ranked wins: %d/10  •  Lives: %d/5" % [
+		int(root.get_meta("holo_siege_ranked_wins", 0)),
+		int(root.get_meta("holo_siege_run_lives", 0))
+	]
+	detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	detail.add_theme_font_size_override("font_size", 19)
+	_apply_font(detail)
+	layout.add_child(detail)
+
+	var menu_button := Button.new()
+	menu_button.text = "RETURN TO MAIN MENU"
+	menu_button.custom_minimum_size = Vector2(280, 54)
+	menu_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	menu_button.pressed.connect(func() -> void:
+		get_tree().change_scene_to_file("res://main_menu.tscn")
+	)
+	layout.add_child(menu_button)
 
 
 func _max_xp_for_level() -> int:
@@ -340,7 +441,7 @@ func _build_screen() -> void:
 	root_layout.add_child(header)
 
 	var title := Label.new()
-	title.text = "HOLO SIEGE  /  SHOP PHASE"
+	title.text = "HOLO SIEGE  /  SHOP PHASE  •  " + _run_status_text()
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.add_theme_font_size_override("font_size", 28)
 	_apply_font(title)
