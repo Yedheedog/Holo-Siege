@@ -57,3 +57,29 @@ The idea is deliberately preserved as a joke-level, high-difficulty experimental
 ### Implementation rule
 
 Do not add this mode to the active game, alter normal combat, or change the existing CPU calculation flow based on this document. Revisit only if the concept is deliberately approved and redesigned to be enjoyable and practical for humans.
+
+### Time Attack Extension — NASA Employee Difficulty
+
+**Status:** Experimental extension to Nerd Mode — not approved, not implemented.
+
+Add a time limit to the prediction phase. The player must submit every required answer before the countdown reaches zero.
+
+- The battle remains frozen while the player calculates.
+- The prediction timer runs independently of the battle timer.
+- If time expires before all required answers are submitted, the player immediately loses the run.
+- An incorrect answer still causes an immediate run loss.
+- Day 1 should be reasonably doable because the Siege and calculations are relatively simple.
+- As the run progresses, stronger items, accumulated buffs, Multicast, chains, and status-effect interactions make the calculations dramatically more complicated.
+- The time limit could become more demanding on later days, but the calculations may grow much faster than the available time can reasonably accommodate.
+
+The intended joke is that the mode starts as a maths exercise and gradually becomes a NASA entrance examination. Possible labels include **Nerd**, **NASA**, **NASA Elite**, and **Mission Impossible**. Example time limits previously floated — 10 minutes, 5 minutes, 2 minutes, and 30 seconds — are illustrations only, not finalized values.
+
+### Time Attack questions still unresolved
+
+- Whether one shared countdown covers the entire Siege or each occupied slot gets its own timer.
+- How the available time scales by day.
+- Whether the time limit should ever be generous enough to remain humanly achievable in a late run.
+- Whether Time Attack is a selectable sub-mode or simply the harder version of Nerd Mode.
+
+The intended difficulty curve is deliberately absurd: Day 1 may be manageable, while later days may become practically impossible even for players who enjoy mathematics. This is a joke-level challenge, not a balance target.
+
