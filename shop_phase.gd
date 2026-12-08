@@ -45,6 +45,7 @@ func _ready() -> void:
 	randomize()
 	_load_saved_state()
 	_sanitize_saved_items()
+	_process_battle_return()
 	if offers.is_empty():
 		_generate_offers()
 	_build_screen()
@@ -79,7 +80,6 @@ func _load_saved_state() -> void:
 			siege_instance_ids.append(str(value))
 	item_instances = root.get_meta("holo_siege_item_instances", {})
 	next_instance_id = int(root.get_meta("holo_siege_next_instance_id", 1))
-	_process_battle_return()
 
 
 func _save_state() -> void:
