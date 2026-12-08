@@ -6,7 +6,6 @@ This document records experimental ideas for possible future Holo Siege modes. N
 
 ## Nerd Mode — Ward Off the Scaredy Cats
 
-<badge-placeholder>
 
 **Status:** Experimental idea only — not approved, not implemented.
 
