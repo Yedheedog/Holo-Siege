@@ -72,7 +72,38 @@ func _make_image_button(image_path: String) -> TextureButton:
 
 
 func _on_start_pressed() -> void:
+	_reset_run_state()
 	get_tree().change_scene_to_file("res://tag_selection.tscn")
+
+
+func _reset_run_state() -> void:
+	var root := get_tree().root
+	var run_meta_keys := [
+		"holo_siege_selected_unit_tags",
+		"holo_siege_selected_trait_candidates",
+		"holo_siege_active_trait_ids",
+		"holo_siege_active_traits",
+		"holo_siege_shop_offers",
+		"holo_siege_backpack",
+		"holo_siege_board",
+		"holo_siege_shop_frozen",
+		"holo_siege_player_level",
+		"holo_siege_gold",
+		"holo_siege_current_xp",
+		"holo_siege_shop_day",
+		"holo_siege_rerolls_this_shop",
+		"holo_siege_backpack_instance_ids",
+		"holo_siege_board_instance_ids",
+		"holo_siege_item_instances",
+		"holo_siege_next_instance_id",
+		"holo_siege_battle_return_pending",
+		"holo_siege_last_battle_winner",
+		"holo_siege_battle_gold_gained",
+		"holo_siege_battle_permanent_bonuses"
+	]
+	for meta_key in run_meta_keys:
+		if root.has_meta(meta_key):
+			root.remove_meta(meta_key)
 
 
 func _on_quit_pressed() -> void:
