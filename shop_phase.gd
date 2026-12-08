@@ -242,31 +242,46 @@ func _sanitize_saved_items() -> void:
 func _ensure_item_instance(instance_id: String) -> void:
 	var raw_data: Variant = item_instances.get(instance_id, {})
 	var instance_data: Dictionary = raw_data if raw_data is Dictionary else {}
+	var recovery_warnings: Array = instance_data.get("recovery_warnings", [])
+	if not recovery_warnings is Array:
+		recovery_warnings = []
+
 	if not instance_data.get("run_bonus_stats", {}) is Dictionary:
 		instance_data["run_bonus_stats"] = {}
+		_append_recovery_warning(recovery_warnings, "Saved run bonuses were missing or invalid and could not be restored.")
 	if not instance_data.get("added_item_types", []) is Array:
 		instance_data["added_item_types"] = []
-	if not instance_data.has("purchase_price"):
+		_append_recovery_warning(recovery_warnings, "Saved added item types were missing or invalid and could not be restored.")
+	if not instance_data.has("purchase_price") or (typeof(instance_data.get("purchase_price")) != TYPE_INT and typeof(instance_data.get("purchase_price")) != TYPE_FLOAT):
 		# The original paid price cannot be reconstructed safely.
 		instance_data["purchase_price"] = 0
+		_append_recovery_warning(recovery_warnings, "Original purchase price could not be restored; sell refund is set to 0 Gold.")
+	if not item_instances.has(instance_id) or not raw_data is Dictionary:
+		_append_recovery_warning(recovery_warnings, "The saved item-instance record was missing or invalid.")
+	instance_data["recovery_warnings"] = recovery_warnings
 	item_instances[instance_id] = instance_data
 
 
-func _create_recovered_instance(source_data: Dictionary = {}) -> String:
+func _create_recovered_instance() -> String:
 	var instance_id := ""
 	while instance_id == "" or item_instances.has(instance_id):
 		instance_id = "item_instance_%d" % next_instance_id
 		next_instance_id += 1
-	var recovered_data := source_data.duplicate(true)
-	if not recovered_data.get("run_bonus_stats", {}) is Dictionary:
-		recovered_data["run_bonus_stats"] = {}
-	if not recovered_data.get("added_item_types", []) is Array:
-		recovered_data["added_item_types"] = []
-	if not recovered_data.has("purchase_price"):
-		# Avoid granting an invented sell refund for an unrecoverable purchase price.
-		recovered_data["purchase_price"] = 0
-	item_instances[instance_id] = recovered_data
+	item_instances[instance_id] = {
+		"run_bonus_stats": {},
+		"added_item_types": [],
+		"purchase_price": 0,
+		"recovery_warnings": [
+			"Saved item-instance data was missing or duplicated. Run bonuses and added item types may be lost.",
+			"Original purchase price could not be restored; sell refund is set to 0 Gold."
+		]
+	}
 	return instance_id
+
+
+func _append_recovery_warning(warnings: Array, warning: String) -> void:
+	if not warnings.has(warning):
+		warnings.append(warning)
 
 
 func _clear_incompatible_shop_state() -> void:
@@ -1023,6 +1038,11 @@ func _refresh_detail_panel() -> void:
 	for stat in keys:
 		if float(stats[stat]) != 0.0: lines.append("%s: %s" % [str(stat).capitalize(), str(stats[stat])])
 	if not bonuses.is_empty(): lines.append("Run bonuses are included in the totals above.")
+	var recovery_warnings: Variant = instance.get("recovery_warnings", [])
+	if recovery_warnings is Array and not recovery_warnings.is_empty():
+		lines.append("RECOVERY WARNING:")
+		for warning in recovery_warnings:
+			lines.append("• " + str(warning))
 	detail_label.text = _join_text(lines, "\n")
 	if sell_button != null:
 		var purchase_price := int(instance["purchase_price"])
